@@ -133,7 +133,19 @@ const ConversationSchema = new mongoose.Schema(
         required: true,
       },
     ],
-
+    deletedFor: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: [],
+      },
+    ],
+    
+    bothDeletedAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
     conversationKey: {
       type: String,
       index: true,
@@ -653,9 +665,16 @@ io.on("connection", (socket) => {
       });
 
       await Conversation.findByIdAndUpdate(conversation._id, {
+        $pull: {
+          deletedFor: {
+            $in: [userId, receiverUserId],
+          },
+        },
+      
         $set: {
           lastMessage: text,
           lastMessageAt: message.createdAt,
+          bothDeletedAt: null,
         },
       });
 

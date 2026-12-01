@@ -488,12 +488,9 @@ export async function POST(
          * has deletedFor.
          */
         if (!Array.isArray(conversation.deletedFor)) {
-            conversation.deletedFor = [];
-            await conversation.save();
-          } {
           conversation.deletedFor = [];
         }
-
+        
         await conversation.save();
       }
     }
