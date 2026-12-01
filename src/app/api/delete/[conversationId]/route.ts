@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 
@@ -6,6 +5,7 @@ import { connectDB } from "@/lib/mongodb";
 import { getCurrentUser } from "@/lib/session/session";
 
 import Conversation from "@/models/Conversation";
+import Message from "@/models/Message";
 
 export async function DELETE(
   request: Request,
@@ -22,7 +22,8 @@ export async function DELETE(
        CURRENT USER
     ===================================================== */
 
-    const currentUser = await getCurrentUser();
+    const currentUser =
+      await getCurrentUser();
 
     if (!currentUser) {
       return NextResponse.json(
@@ -30,7 +31,9 @@ export async function DELETE(
           success: false,
           message: "Unauthorized",
         },
-        { status: 401 },
+        {
+          status: 401,
+        },
       );
     }
 
@@ -38,15 +41,23 @@ export async function DELETE(
        CONVERSATION ID
     ===================================================== */
 
-    const { conversationId } = await context.params;
+    const { conversationId } =
+      await context.params;
 
-    if (!mongoose.isValidObjectId(conversationId)) {
+    if (
+      !mongoose.isValidObjectId(
+        conversationId,
+      )
+    ) {
       return NextResponse.json(
         {
           success: false,
-          message: "Invalid conversation ID",
+          message:
+            "Invalid conversation ID",
         },
-        { status: 400 },
+        {
+          status: 400,
+        },
       );
     }
 
@@ -54,147 +65,231 @@ export async function DELETE(
        FIND CONVERSATION
     ===================================================== */
 
-    const conversation = await Conversation.findOne({
-      _id: conversationId,
-      participants: currentUser._id,
-    });
+    const conversation =
+      await Conversation.findOne({
+        _id: conversationId,
+        participants:
+          currentUser._id,
+      });
 
     if (!conversation) {
       return NextResponse.json(
         {
           success: false,
-          message: "Conversation not found",
+          message:
+            "Conversation not found",
         },
-        { status: 404 },
+        {
+          status: 404,
+        },
       );
     }
 
     /* =====================================================
        MAKE SURE deletedFor IS AN ARRAY
+
+       Older conversations may not have this field.
     ===================================================== */
 
-    const deletedFor = Array.isArray(conversation.deletedFor)
-      ? conversation.deletedFor
-      : [];
+    const deletedFor =
+      Array.isArray(
+        conversation.deletedFor,
+      )
+        ? conversation.deletedFor
+        : [];
+
+    /* =====================================================
+       FIND OTHER USER
+    ===================================================== */
+
+    const otherParticipant =
+      conversation.participants.find(
+        (participant) =>
+          String(participant) !==
+          String(currentUser._id),
+      );
+
+    if (!otherParticipant) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Other participant not found",
+        },
+        {
+          status: 400,
+        },
+      );
+    }
 
     /* =====================================================
        CHECK CURRENT USER ALREADY DELETED
     ===================================================== */
 
-    const currentUserAlreadyDeleted = deletedFor.some(
-      (deletedUser) =>
-        String(deletedUser) === String(currentUser._id),
-    );
+    const currentUserAlreadyDeleted =
+      deletedFor.some(
+        (deletedUser) =>
+          String(deletedUser) ===
+          String(currentUser._id),
+      );
 
     if (currentUserAlreadyDeleted) {
       return NextResponse.json({
         success: true,
         permanentlyDeleted: false,
         alreadyDeleted: true,
-        bothUsersDeleted: deletedFor.length >= 2,
-        message: "Conversation is already deleted for current user",
+        message:
+          "Conversation is already deleted for current user",
       });
     }
 
     /* =====================================================
-       SOFT DELETE FOR CURRENT USER
+       CHECK OTHER USER DELETED
     ===================================================== */
 
-    const updateResult = await Conversation.updateOne(
-      {
+    const otherUserAlreadyDeleted =
+      deletedFor.some(
+        (deletedUser) =>
+          String(deletedUser) ===
+          String(otherParticipant),
+      );
+
+    /* =====================================================
+       BOTH USERS DELETED
+       → PERMANENT DELETE
+    ===================================================== */
+
+    if (otherUserAlreadyDeleted) {
+      /* ---------------------------------------------
+         DELETE ALL MESSAGES
+      --------------------------------------------- */
+
+      const messageDeleteResult =
+        await Message.deleteMany({
+          conversationId:
+            conversation._id,
+        });
+
+      /* ---------------------------------------------
+         DELETE CONVERSATION
+      --------------------------------------------- */
+
+      await Conversation.deleteOne({
         _id: conversation._id,
-        participants: currentUser._id,
-        deletedFor: {
-          $ne: currentUser._id,
+      });
+
+      console.log(
+        "Conversation permanently deleted:",
+        {
+          conversationId:
+            String(
+              conversation._id,
+            ),
+
+          currentUser:
+            String(
+              currentUser._id,
+            ),
+
+          otherParticipant:
+            String(
+              otherParticipant,
+            ),
+
+          deletedMessages:
+            messageDeleteResult.deletedCount,
         },
-      },
+      );
+
+      return NextResponse.json({
+        success: true,
+
+        permanentlyDeleted: true,
+
+        alreadyDeleted: false,
+
+        message:
+          "Conversation and all messages permanently deleted",
+      });
+    }
+
+    /* =====================================================
+       ONLY CURRENT USER DELETES
+       → SOFT DELETE
+    ===================================================== */
+
+    const updateResult =
+      await Conversation.updateOne(
+        {
+          _id: conversation._id,
+
+          participants:
+            currentUser._id,
+        },
+        {
+          $addToSet: {
+            deletedFor:
+              currentUser._id,
+          },
+        },
+      );
+
+    console.log(
+      "Conversation soft delete update:",
       {
-        $addToSet: {
-          deletedFor: currentUser._id,
-        },
+        conversationId:
+          String(
+            conversation._id,
+          ),
+
+        currentUser:
+          String(
+            currentUser._id,
+          ),
+
+        matched:
+          updateResult.matchedCount,
+
+        modified:
+          updateResult.modifiedCount,
       },
     );
 
-    if (updateResult.matchedCount === 0) {
-      return NextResponse.json({
-        success: true,
-        permanentlyDeleted: false,
-        alreadyDeleted: true,
-        message: "Conversation is already deleted for current user",
-      });
-    }
-
     /* =====================================================
-       GET UPDATED CONVERSATION
+       VERIFY DATABASE UPDATE
     ===================================================== */
 
-    const updatedConversation = await Conversation.findById(
-      conversation._id,
-    ).select("_id participants deletedFor bothDeletedAt");
-
-    if (!updatedConversation) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Conversation not found",
-        },
-        { status: 404 },
+    const updatedConversation =
+      await Conversation.findById(
+        conversation._id,
+      ).select(
+        "_id participants deletedFor",
       );
-    }
 
-    const updatedDeletedFor = Array.isArray(
-      updatedConversation.deletedFor,
-    )
-      ? updatedConversation.deletedFor
-      : [];
-
-    /* =====================================================
-       CHECK IF BOTH USERS DELETED
-    ===================================================== */
-
-    const bothUsersDeleted =
-      updatedConversation.participants.length === 2 &&
-      updatedConversation.participants.every(
-        (participant) =>
-          updatedDeletedFor.some(
-            (deletedUser) =>
-              String(deletedUser) === String(participant),
+    console.log(
+      "Conversation delete result:",
+      {
+        conversationId:
+          String(
+            conversation._id,
           ),
-      );
 
-    /* =====================================================
-       START OR RESET 30-DAY TIMER
-    ===================================================== */
+        currentUser:
+          String(
+            currentUser._id,
+          ),
 
-    if (bothUsersDeleted) {
-      await Conversation.updateOne(
-        {
-          _id: conversation._id,
-          bothDeletedAt: null,
-        },
-        {
-          $set: {
-            bothDeletedAt: new Date(),
-          },
-        },
-      );
-
-      console.log("30-day cleanup timer started:", {
-        conversationId: String(conversation._id),
-        deletedFor: updatedDeletedFor.map(String),
-      });
-    } else {
-      await Conversation.updateOne(
-        {
-          _id: conversation._id,
-        },
-        {
-          $set: {
-            bothDeletedAt: null,
-          },
-        },
-      );
-    }
+        deletedFor:
+          Array.isArray(
+            updatedConversation?.deletedFor,
+          )
+            ? updatedConversation.deletedFor.map(
+                (id) =>
+                  String(id),
+              )
+            : [],
+      },
+    );
 
     /* =====================================================
        RESPONSE
@@ -202,15 +297,13 @@ export async function DELETE(
 
     return NextResponse.json({
       success: true,
+
       permanentlyDeleted: false,
+
       alreadyDeleted: false,
-      bothUsersDeleted,
-      bothDeletedAt: bothUsersDeleted
-        ? updatedConversation.bothDeletedAt || new Date()
-        : null,
-      message: bothUsersDeleted
-        ? "Both users deleted the conversation. 30-day cleanup timer started."
-        : "Conversation deleted for current user.",
+
+      message:
+        "Conversation deleted for current user",
     });
   } catch (error) {
     console.error(
@@ -221,9 +314,12 @@ export async function DELETE(
     return NextResponse.json(
       {
         success: false,
-        message: "Unable to delete conversation",
+        message:
+          "Unable to delete conversation",
       },
-      { status: 500 },
+      {
+        status: 500,
+      },
     );
   }
 }

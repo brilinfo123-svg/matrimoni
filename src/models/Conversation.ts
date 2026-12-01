@@ -5,7 +5,7 @@ export interface IConversation extends Document {
   conversationKey: string;
   lastMessage?: string;
   lastMessageAt?: Date;
-  bothDeletedAt?: Date | null;
+
   deletedFor: mongoose.Types.ObjectId[];
 }
 
@@ -45,11 +45,6 @@ const ConversationSchema = new Schema<IConversation>(
         ref: "User",
       },
     ],
-    bothDeletedAt: {
-      type: Date,
-      default: null,
-      index: true,
-    },
   },
   {
     timestamps: true,
