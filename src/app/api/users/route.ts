@@ -381,6 +381,7 @@ const locationMatchedUsers = oppositeGenderUsers.map((user) => {
     });
 
     // 12. Format profiles for the frontend
+    // 12. Format complete profiles for the frontend
     const profiles = locationMatchedUsers.map(
       ({ user, locationScore }) => {
         const firstName = user.firstName || "";
@@ -394,6 +395,7 @@ const locationMatchedUsers = oppositeGenderUsers.map((user) => {
           user.isMobileVisible === true;
 
         return {
+          // Existing fields - preserved for website and Expo
           id: user._id.toString(),
 
           name:
@@ -434,7 +436,7 @@ const locationMatchedUsers = oppositeGenderUsers.map((user) => {
           isMobileVerified: Boolean(user.isMobileVerified),
           profileComplete: Boolean(user.isProfileComplete),
 
-          // Contact number is returned only when visibility is enabled.
+          // Contact privacy - existing behavior preserved
           mobile: isMobileVisible
             ? String(user.mobile || "")
             : "",
@@ -445,6 +447,43 @@ const locationMatchedUsers = oppositeGenderUsers.map((user) => {
 
           createdAt: user.createdAt || null,
           updatedAt: user.updatedAt || null,
+
+          // Additional fields for Profile Details
+          _id: user._id.toString(),
+          firstName,
+          lastName,
+
+          dateOfBirth: user.dateOfBirth || null,
+          height: user.height || "",
+
+          aboutYourself: user.aboutYourself || "",
+
+          diet: user.diet || "",
+          smoking: user.smoking || "",
+          drinking: user.drinking || "",
+
+          fatherOccupation: user.fatherOccupation || "",
+          motherOccupation: user.motherOccupation || "",
+
+          income: user.income || "",
+
+          // All profile photos
+          photos: Array.isArray(user.photos)
+            ? user.photos
+            : [],
+
+          // Partner preferences
+          partnerAgeMin: user.partnerAgeMin ?? "",
+          partnerAgeMax: user.partnerAgeMax ?? "",
+          partnerReligion: user.partnerReligion || "",
+          partnerCast: user.partnerCast || "",
+          partnerEducation: user.partnerEducation || "",
+          partnerProfession: user.partnerProfession || "",
+          partnerLocation: user.partnerLocation || "",
+          partnerCity: user.partnerCity || "",
+          partnerState: user.partnerState || "",
+          partnerMaritalStatus:
+            user.partnerMaritalStatus || "",
         };
       },
     );
