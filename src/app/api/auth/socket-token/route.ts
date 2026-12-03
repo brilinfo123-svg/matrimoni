@@ -1,18 +1,24 @@
+
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { SignJWT } from "jose";
+
 import {
   AUTH_COOKIE_NAME,
+  getBearerToken,
   verifyAuthToken,
 } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const cookieStore = await cookies();
+
+    // Web: Cookie token | Expo: Bearer token
     const sessionToken =
-      cookieStore.get(AUTH_COOKIE_NAME)?.value;
+      cookieStore.get(AUTH_COOKIE_NAME)?.value ||
+      getBearerToken(request);
 
     if (!sessionToken) {
       return NextResponse.json(
@@ -60,7 +66,10 @@ export async function GET() {
     console.error("SOCKET_TOKEN_ERROR:", error);
 
     return NextResponse.json(
-      { success: false, message: "Unable to create socket token" },
+      {
+        success: false,
+        message: "Unable to create socket token",
+      },
       { status: 500 },
     );
   }

@@ -3,15 +3,20 @@ import { cookies } from "next/headers";
 
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
-import { verifyAuthToken } from "@/lib/auth";
+import {
+  AUTH_COOKIE_NAME,
+  getBearerToken,
+  verifyAuthToken,
+} from "@/lib/auth";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const cookieStore = await cookies();
 
-    const token = cookieStore.get(
-      "matrimonial_session",
-    )?.value;
+    // First check cookie (Web), then Bearer token (Expo App)
+    const token =
+      cookieStore.get(AUTH_COOKIE_NAME)?.value ||
+      getBearerToken(request);
 
     if (!token) {
       return NextResponse.json(
