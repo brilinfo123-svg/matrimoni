@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 
@@ -27,16 +28,11 @@ function getCorsHeaders(request: Request) {
     headers.set("Vary", "Origin");
   }
 
-  headers.set(
-    "Access-Control-Allow-Methods",
-    "POST, OPTIONS",
-  );
-
+  headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   headers.set(
     "Access-Control-Allow-Headers",
     "Content-Type, Authorization",
   );
-
   headers.set("Access-Control-Max-Age", "86400");
 
   return headers;
@@ -54,10 +50,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    const email = body.email
-      ?.trim()
-      .toLowerCase();
-
+    const email = body.email?.trim().toLowerCase();
     const password = body.password;
 
     if (
@@ -79,9 +72,7 @@ export async function POST(request: Request) {
 
     await connectDB();
 
-    const user = await User.findOne({
-      email,
-    })
+    const user = await User.findOne({ email })
       .select("+password")
       .lean();
 
@@ -129,6 +120,10 @@ export async function POST(request: Request) {
       {
         success: true,
         message: "Login successful.",
+
+        // Return JWT for Expo SecureStore authentication.
+        token,
+
         user: {
           id: user._id.toString(),
           firstName: user.firstName,
@@ -136,6 +131,7 @@ export async function POST(request: Request) {
           email: user.email,
           isActive,
         },
+
         redirectTo: isActive
           ? "/dashboard"
           : "/account-deactivated",
@@ -146,7 +142,7 @@ export async function POST(request: Request) {
       },
     );
 
-    // Set session cookie.
+    // Preserve session cookie for Web authentication.
     response.cookies.set({
       name: AUTH_COOKIE_NAME,
       value: token,
