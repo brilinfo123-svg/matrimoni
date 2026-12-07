@@ -85,17 +85,6 @@ async function connectDB() {
    NOTIFICATION USER MODEL
 ======================================================= */
 
-/*
-  IMPORTANT:
-  This model is only for reading sender names.
-
-  It uses the existing "users" collection.
-  It does not create a separate users collection.
-
-  A separate model name avoids reusing the full
-  registration User model with a limited schema.
-*/
-
 const NotificationUserSchema = new mongoose.Schema(
   {
     firstName: {
@@ -104,6 +93,11 @@ const NotificationUserSchema = new mongoose.Schema(
 
     lastName: {
       type: String,
+    },
+    // Expo push tokens for Android and iOS devices.
+    expoPushTokens: {
+      type: [String],
+      default: [],
     },
   },
   {
@@ -133,6 +127,7 @@ const ConversationSchema = new mongoose.Schema(
         required: true,
       },
     ],
+
     deletedFor: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -140,12 +135,13 @@ const ConversationSchema = new mongoose.Schema(
         default: [],
       },
     ],
-    
+
     bothDeletedAt: {
       type: Date,
       default: null,
       index: true,
     },
+
     conversationKey: {
       type: String,
       index: true,
@@ -209,7 +205,7 @@ const MessageSchema = new mongoose.Schema(
 );
 
 /* =======================================================
-   PUSH SUBSCRIPTION SCHEMA
+   WEB PUSH SUBSCRIPTION SCHEMA
 ======================================================= */
 
 const PushSubscriptionSchema = new mongoose.Schema(
@@ -361,6 +357,126 @@ async function getSenderName(userId) {
   } catch (error) {
     console.error("GET_SENDER_NAME_ERROR:", error);
     return "Someone";
+  }
+}
+
+/* =======================================================
+   EXPO PUSH NOTIFICATION HELPER
+======================================================= */
+
+async function sendExpoPushNotification(userId, payload) {
+  try {
+    const user = await NotificationUser.findById(userId)
+      .select("expoPushTokens")
+      .lean();
+
+    const tokens = [
+      ...new Set(
+        (user?.expoPushTokens || []).filter(
+          (token) =>
+            typeof token === "string" &&
+            (
+              token.startsWith("ExponentPushToken[") ||
+              token.startsWith("ExpoPushToken[")
+            ),
+        ),
+      ),
+    ];
+
+    if (!tokens.length) {
+      console.log("No Expo push tokens registered:", userId);
+      return;
+    }
+
+    // Expo accepts batches of up to 100 messages.
+    for (let i = 0; i < tokens.length; i += 100) {
+      const tokenBatch = tokens.slice(i, i + 100);
+
+      const messages = tokenBatch.map((token) => ({
+        to: token,
+        sound: "default",
+        title: payload.title,
+        body: payload.body,
+        priority: "high",
+        channelId: "messages",
+
+        data: {
+          type: "new_message",
+          conversationId: payload.conversationId,
+          senderId: payload.senderId,
+          senderName: payload.senderName,
+        },
+      }));
+
+      const response = await fetch(
+        "https://exp.host/--/api/v2/push/send",
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Accept-encoding": "gzip, deflate",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(messages),
+        },
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        console.error("EXPO_PUSH_HTTP_ERROR:", result);
+        continue;
+      }
+
+      const tickets = Array.isArray(result?.data)
+        ? result.data
+        : [result?.data];
+
+      const invalidTokens = [];
+
+      tickets.forEach((ticket, index) => {
+        if (ticket?.status === "error") {
+          console.error("Expo push ticket error:", {
+            token: tokenBatch[index],
+            message: ticket.message,
+            details: ticket.details,
+          });
+
+          if (
+            ticket.details?.error === "DeviceNotRegistered"
+          ) {
+            invalidTokens.push(tokenBatch[index]);
+          }
+        }
+      });
+
+      // Remove tokens that Expo has confirmed are no longer registered.
+      if (invalidTokens.length) {
+        await NotificationUser.updateOne(
+          { _id: userId },
+          {
+            $pull: {
+              expoPushTokens: {
+                $in: invalidTokens,
+              },
+            },
+          },
+        );
+
+        console.log(
+          "Removed unregistered Expo tokens:",
+          invalidTokens.length,
+        );
+      }
+
+      console.log("Expo push request completed:", {
+        userId,
+        sent: tokenBatch.length,
+        tickets: tickets.length,
+      });
+    }
+  } catch (error) {
+    console.error("EXPO_PUSH_SEND_ERROR:", error);
   }
 }
 
@@ -538,6 +654,61 @@ io.on("connection", (socket) => {
   });
 
   /* =====================================================
+     REGISTER EXPO PUSH TOKEN
+  ===================================================== */
+
+  socket.on("push-token:register", async (payload, callback) => {
+    try {
+      const token = payload?.token;
+
+      if (
+        typeof token !== "string" ||
+        !(
+          token.startsWith("ExponentPushToken[") ||
+          token.startsWith("ExpoPushToken[")
+        )
+      ) {
+        callback?.({
+          success: false,
+          message: "Invalid Expo push token",
+        });
+        return;
+      }
+
+      if (!isValidObjectId(userId)) {
+        callback?.({
+          success: false,
+          message: "Invalid user",
+        });
+        return;
+      }
+
+      await NotificationUser.updateOne(
+        { _id: userId },
+        {
+          $addToSet: {
+            expoPushTokens: token,
+          },
+        },
+      );
+
+      callback?.({
+        success: true,
+        message: "Push token registered",
+      });
+
+      console.log("Expo push token registered:", userId);
+    } catch (error) {
+      console.error("PUSH_TOKEN_REGISTER_ERROR:", error);
+
+      callback?.({
+        success: false,
+        message: "Unable to register push token",
+      });
+    }
+  });
+
+  /* =====================================================
      JOIN CONVERSATION
   ===================================================== */
 
@@ -670,7 +841,7 @@ io.on("connection", (socket) => {
             $in: [userId, receiverUserId],
           },
         },
-      
+
         $set: {
           lastMessage: text,
           lastMessageAt: message.createdAt,
@@ -698,10 +869,27 @@ io.on("connection", (socket) => {
       io.to(`user:${receiverUserId}`).emit("message:new", messagePayload);
 
       const receiverSockets = onlineUsers.get(receiverUserId);
+
       const receiverIsOnline = Boolean(
         receiverSockets && receiverSockets.size > 0,
       );
 
+      // Expo push: send to registered mobile devices.
+      // This is independent of socket online status.
+      void sendExpoPushNotification(receiverUserId, {
+        title: `${senderName} sent you a message`,
+
+        body:
+          text.length > 100
+            ? `${text.substring(0, 100)}...`
+            : text,
+
+        senderName,
+        conversationId: String(conversation._id),
+        senderId: userId,
+      });
+
+      // Existing Web Push behavior: send only when recipient is offline.
       if (!receiverIsOnline) {
         await sendPushNotificationToUser(receiverUserId, {
           title: `${senderName} sent you a message`,
@@ -731,7 +919,9 @@ io.on("connection", (socket) => {
         senderId: userId,
         senderName,
         receiverId: receiverUserId,
-        pushSent: !receiverIsOnline && webPushEnabled,
+        receiverIsOnline,
+        expoPushTriggered: true,
+        webPushSent: !receiverIsOnline && webPushEnabled,
       });
     } catch (error) {
       console.error("message:send error:", error);
@@ -873,18 +1063,25 @@ io.on("connection", (socket) => {
    START
 ======================================================= */
 
-httpServer.listen(port, hostname, async () => {
+async function startServer() {
   try {
+    // Connect MongoDB before accepting socket connections.
     await connectDB();
 
-    console.log("");
-    console.log("========================================");
-    console.log(`Next.js:    http://${hostname}:${port}`);
-    console.log(`Socket.IO:  http://${hostname}:${port}/socket.io`);
-    console.log(`Web Push:   ${webPushEnabled ? "Enabled" : "Disabled"}`);
-    console.log("========================================");
-    console.log("");
+    httpServer.listen(port, hostname, () => {
+      console.log("");
+      console.log("========================================");
+      console.log(`Next.js:    http://${hostname}:${port}`);
+      console.log(`Socket.IO:  http://${hostname}:${port}/socket.io`);
+      console.log(`Web Push:   ${webPushEnabled ? "Enabled" : "Disabled"}`);
+      console.log("Expo Push:  Enabled (when device tokens are registered)");
+      console.log("========================================");
+      console.log("");
+    });
   } catch (error) {
-    console.error("MongoDB connection failed:", error);
+    console.error("Server startup failed:", error);
+    process.exit(1);
   }
-});
+}
+
+startServer();
