@@ -868,46 +868,52 @@ io.on("connection", (socket) => {
       io.to(`user:${userId}`).emit("message:new", messagePayload);
       io.to(`user:${receiverUserId}`).emit("message:new", messagePayload);
 
+
       const receiverSockets = onlineUsers.get(receiverUserId);
 
       const receiverIsOnline = Boolean(
         receiverSockets && receiverSockets.size > 0,
       );
-
-      // Expo push: send to registered mobile devices.
-      // This is independent of socket online status.
-      void sendExpoPushNotification(receiverUserId, {
+      
+      const notificationPayload = {
         title: `${senderName} sent you a message`,
-
+      
         body:
           text.length > 100
             ? `${text.substring(0, 100)}...`
             : text,
-
+      
         senderName,
         conversationId: String(conversation._id),
         senderId: userId,
-      });
-
-      // Existing Web Push behavior: send only when recipient is offline.
+      };
+      
+      // Send push notifications ONLY when recipient is offline.
       if (!receiverIsOnline) {
+        // Android / iOS Expo Push
+        void sendExpoPushNotification(receiverUserId, {
+          ...notificationPayload,
+        });
+      
+        // Web Push
         await sendPushNotificationToUser(receiverUserId, {
-          title: `${senderName} sent you a message`,
-
-          body:
-            text.length > 100
-              ? `${text.substring(0, 100)}...`
-              : text,
-
-          senderName,
+          ...notificationPayload,
           icon: "/icons/icon-192.png",
           badge: "/icons/icon-192.png",
           url: `/messages?profile=${userId}`,
-          conversationId: String(conversation._id),
-          senderId: userId,
           tag: `message-${String(message._id)}`,
         });
-      }
+      
+        console.log("Offline push notifications triggered:", {
+          receiverId: receiverUserId,
+          expoPushTriggered: true,
+          webPushEnabled,
+        });
+      } else {
+        console.log("Push notifications skipped: recipient is online", {
+          receiverId: receiverUserId,
+        });
+      }      
 
       callback?.({
         success: true,
@@ -920,8 +926,8 @@ io.on("connection", (socket) => {
         senderName,
         receiverId: receiverUserId,
         receiverIsOnline,
-        expoPushTriggered: true,
-        webPushSent: !receiverIsOnline && webPushEnabled,
+        expoPushTriggered: !receiverIsOnline,
+        webPushTriggered: !receiverIsOnline && webPushEnabled,
       });
     } catch (error) {
       console.error("message:send error:", error);
