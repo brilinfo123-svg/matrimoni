@@ -151,15 +151,6 @@ export async function GET() {
       };
     });
 
-    console.log(
-      "FEATURED PROFILES RESPONSE:",
-      profiles.map((profile) => ({
-        name: profile.name,
-        gender: profile.gender,
-        image: profile.image,
-      }))
-    );
-
     return NextResponse.json({
       success: true,
       profiles,

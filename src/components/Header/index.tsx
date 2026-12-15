@@ -8,12 +8,10 @@ import {
   FiBell,
   FiHeart,
   FiLogOut,
-  FiMenu,
   FiMessageCircle,
   FiSearch,
   FiUser,
   FiUsers,
-  FiX,
 } from "react-icons/fi";
 
 import { useFavorites } from "@/components/FavoritesProvider/FavoritesProvider";
@@ -43,7 +41,6 @@ type MeResponse = {
 };
 
 export default function Header() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isLoadingUser, setIsLoadingUser] = useState(true);
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -53,11 +50,13 @@ export default function Header() {
   const { favoriteIds } = useFavorites();
 
   const favoriteCount = favoriteIds.length;
-  const formattedFavoriteCount = favoriteCount > 99 ? "99+" : favoriteCount;
-  const formattedUnreadCount = unreadCount > 99 ? "99+" : unreadCount;
-  const isLoggedIn = !isLoadingUser && Boolean(user);
+  const formattedFavoriteCount =
+    favoriteCount > 99 ? "99+" : favoriteCount;
 
-  const closeMenu = () => setIsMenuOpen(false);
+  const formattedUnreadCount =
+    unreadCount > 99 ? "99+" : unreadCount;
+
+  const isLoggedIn = !isLoadingUser && Boolean(user);
 
   const loadCurrentUser = useCallback(async () => {
     try {
@@ -82,7 +81,6 @@ export default function Header() {
     }
   }, []);
 
-  // Load the authenticated user and listen for login/register/logout changes.
   useEffect(() => {
     void loadCurrentUser();
 
@@ -98,30 +96,14 @@ export default function Header() {
     };
   }, [loadCurrentUser]);
 
-  // Close the mobile drawer when the user presses Escape.
-  useEffect(() => {
-    if (!isMenuOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeMenu();
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isMenuOpen]);
-
-  // Close the drawer if the user logs out or is no longer authenticated.
-  useEffect(() => {
-    if (!isLoggedIn) closeMenu();
-  }, [isLoggedIn]);
-
   const firstName = user?.firstName?.trim() || "";
   const lastName = user?.lastName?.trim() || "";
-  const userName = `${firstName} ${lastName}`.trim() || "My Account";
-  const userInitials = `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase() || "U";
+
+  const userName =
+    `${firstName} ${lastName}`.trim() || "My Account";
+
+  const userInitials =
+    `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase() || "U";
 
   const profilePhoto = Array.isArray(user?.photos)
     ? user.photos[0] || ""
@@ -135,7 +117,6 @@ export default function Header() {
     if (isLoggingOut) return;
 
     setIsLoggingOut(true);
-    closeMenu();
 
     try {
       const response = await fetch("/api/auth/logout", {
@@ -143,7 +124,9 @@ export default function Header() {
         credentials: "include",
       });
 
-      if (!response.ok) throw new Error("Logout request failed");
+      if (!response.ok) {
+        throw new Error("Logout request failed");
+      }
 
       setUser(null);
       window.dispatchEvent(new Event("auth-change"));
@@ -156,9 +139,17 @@ export default function Header() {
   };
 
   const renderAvatar = (mobile = false) => {
-    const avatarClass = mobile ? styles.mobileAccountAvatar : styles.userAvatar;
-    const imageClass = mobile ? styles.mobileAccountAvatarImage : styles.userAvatarImage;
-    const initialsClass = mobile ? styles.mobileUserInitials : styles.userInitials;
+    const avatarClass = mobile
+      ? styles.mobileAccountAvatar
+      : styles.userAvatar;
+
+    const imageClass = mobile
+      ? styles.mobileAccountAvatarImage
+      : styles.userAvatarImage;
+
+    const initialsClass = mobile
+      ? styles.mobileUserInitials
+      : styles.userInitials;
 
     if (profilePhoto && !imageError) {
       return (
@@ -180,9 +171,10 @@ export default function Header() {
     );
   };
 
-  const renderNavigationItems = (mobile = false) =>
+  const renderNavigationItems = () =>
     navigation.map((item) => {
       const Icon = item.icon;
+
       const isMessages = item.href === "/messages";
       const isFavorites = item.href === "/favorites";
 
@@ -190,20 +182,22 @@ export default function Header() {
         (isMessages && unreadCount > 0) ||
         (isFavorites && favoriteCount > 0);
 
-      const badgeCount = isMessages ? formattedUnreadCount : formattedFavoriteCount;
+      const badgeCount = isMessages
+        ? formattedUnreadCount
+        : formattedFavoriteCount;
 
       return (
         <Link
           key={item.href}
           href={item.href}
-          className={mobile ? styles.mobileNavLink : styles.navLink}
-          onClick={mobile ? closeMenu : undefined}
+          className={styles.navLink}
         >
-          <span className={mobile ? styles.mobileNavIcon : styles.messageNavIcon}>
+          <span className={styles.messageNavIcon}>
             <Icon aria-hidden="true" />
+
             {showBadge && (
               <span
-                className={mobile ? styles.mobileMessageBadge : styles.messageBadge}
+                className={styles.messageBadge}
                 aria-label={
                   isMessages
                     ? `${unreadCount} unread messages`
@@ -214,35 +208,70 @@ export default function Header() {
               </span>
             )}
           </span>
+
           <span>{item.label}</span>
+        </Link>
+      );
+    });
+
+  const renderBottomNavigation = () =>
+    navigation.map((item) => {
+      const Icon = item.icon;
+
+      const isMessages = item.href === "/messages";
+      const isFavorites = item.href === "/favorites";
+
+      const showBadge =
+        (isMessages && unreadCount > 0) ||
+        (isFavorites && favoriteCount > 0);
+
+      const badgeCount = isMessages
+        ? formattedUnreadCount
+        : formattedFavoriteCount;
+
+      return (
+        <Link
+          key={item.href}
+          href={item.href}
+          className={styles.bottomNavLink}
+        >
+          <span className={styles.bottomNavIcon}>
+            <Icon aria-hidden="true" />
+
+            {showBadge && (
+              <span
+                className={styles.bottomNavBadge}
+                aria-label={
+                  isMessages
+                    ? `${unreadCount} unread messages`
+                    : `${favoriteCount} favorite profiles`
+                }
+              >
+                {badgeCount}
+              </span>
+            )}
+          </span>
+
+          <span className={styles.bottomNavLabel}>
+            {item.label}
+          </span>
         </Link>
       );
     });
 
   return (
     <>
-      {isMenuOpen && isLoggedIn && (
-        <button
-          type="button"
-          className={styles.mobileMenuOverlay}
-          onClick={closeMenu}
-          aria-label="Close navigation menu"
-          tabIndex={-1}
-        />
-      )}
-
       <header className={styles.header}>
         <div className={styles.container}>
           {/* Logo */}
           <Link
             href="/"
             className={styles.logo}
-            onClick={closeMenu}
-            aria-label="Matrimonial home"
+            aria-label="EverMilan home"
           >
             <Image
               src="/public/images/logo/EverMilan.png"
-              alt="Matrimonial Logo"
+              alt="EverMilan"
               width={200}
               height={100}
               priority
@@ -250,7 +279,10 @@ export default function Header() {
           </Link>
 
           {/* Desktop navigation */}
-          <nav className={styles.desktopNav} aria-label="Main navigation">
+          <nav
+            className={styles.desktopNav}
+            aria-label="Main navigation"
+          >
             {renderNavigationItems()}
           </nav>
 
@@ -263,7 +295,7 @@ export default function Header() {
                 <Link
                   href="/profile"
                   className={styles.userButton}
-                  aria-label={`Open ${userName}'s dashboard`}
+                  aria-label={`Open ${userName}'s profile`}
                 >
                   {renderAvatar()}
                   <span className={styles.userName}>{userName}</span>
@@ -276,7 +308,9 @@ export default function Header() {
                   disabled={isLoggingOut}
                 >
                   <FiLogOut aria-hidden="true" />
-                  <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>
+                  <span>
+                    {isLoggingOut ? "Logging out..." : "Logout"}
+                  </span>
                 </button>
               </>
             ) : (
@@ -285,80 +319,54 @@ export default function Header() {
                   <FiUser aria-hidden="true" />
                   <span>Login</span>
                 </Link>
-                <Link href="/register" className={styles.registerButton}>
+
+                <Link
+                  href="/register"
+                  className={styles.registerButton}
+                >
                   Create Profile
                 </Link>
               </>
             )}
           </div>
 
-          {/* Mobile header actions */}
-          <div className={styles.mobileHeaderActions}>
+          {/* Mobile profile */}
+          <div className={styles.mobileProfile}>
             {isLoadingUser ? (
               <div className={styles.authLoading} aria-hidden="true" />
             ) : isLoggedIn ? (
-              <button
-                type="button"
-                className={styles.menuButton}
-                onClick={() => setIsMenuOpen((prev) => !prev)}
-                aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-                aria-expanded={isMenuOpen}
-                aria-controls="mobile-navigation"
+              <Link
+                href="/profile"
+                className={styles.mobileProfileLink}
+                aria-label={`Open ${userName}'s profile`}
               >
-                {isMenuOpen ? <FiX /> : <FiMenu />}
-              </button>
+                {renderAvatar(true)}
+
+                <span className={styles.mobileProfileName}>
+                  {userName}
+                </span>
+              </Link>
             ) : (
-              <>
-                <Link href="/login" className={styles.mobileHeaderLogin}>
-                  Login
-                </Link>
-                <Link href="/register" className={styles.mobileHeaderRegister}>
-                  Register
-                </Link>
-              </>
+              <Link
+                href="/login"
+                className={styles.mobileLogin}
+              >
+                Login
+              </Link>
             )}
           </div>
         </div>
-
-        {/* Mobile slide-in navigation */}
-        <div
-          id="mobile-navigation"
-          className={`${styles.mobileMenu} ${isMenuOpen && isLoggedIn ? styles.mobileMenuOpen : ""}`}
-          aria-hidden={!isMenuOpen || !isLoggedIn}
-          inert={!isMenuOpen || !isLoggedIn}
-        >
-          <nav className={styles.mobileNav} aria-label="Mobile navigation">
-            {renderNavigationItems(true)}
-            <div className={styles.mobileDivider} />
-
-            {isLoggedIn && (
-              <>
-                <Link
-                  href="/profile"
-                  className={styles.mobileAccount}
-                  onClick={closeMenu}
-                >
-                  {renderAvatar(true)}
-                  <span>
-                    <strong>{userName}</strong>
-                    <small>My Dashboard</small>
-                  </span>
-                </Link>
-
-                <button
-                  type="button"
-                  className={styles.mobileLogout}
-                  onClick={handleLogout}
-                  disabled={isLoggingOut}
-                >
-                  <FiLogOut aria-hidden="true" />
-                  <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>
-                </button>
-              </>
-            )}
-          </nav>
-        </div>
       </header>
+
+      {/* Mobile bottom navigation */}
+      {isLoggedIn && (
+        <nav
+          className={styles.mobileBottomNav}
+          aria-label="Mobile navigation"
+        >
+          {renderBottomNavigation()}
+        </nav>
+      )}
     </>
   );
 }

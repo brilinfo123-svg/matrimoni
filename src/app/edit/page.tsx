@@ -1611,7 +1611,7 @@ const handleSubmit = async (
               </div>
             </section>
             {/* VERIFICATION */}
-            <section className={styles.verificationCard}>
+            {/* <section className={styles.verificationCard}>
               <div className={styles.verificationIcon}>
                 <FiShield aria-hidden="true" />
               </div>
@@ -1627,7 +1627,7 @@ const handleSubmit = async (
               <Link href="/dashboard/verification">
                 Verification
               </Link>
-            </section>
+            </section> */}
 
             {/* FORM ACTIONS */}
             <div className={styles.formActions}>

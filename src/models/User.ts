@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
 export interface IUser extends Document {
+  role: "user" | "admin";
   profileFor: string;
   email: string;
   mobile: string;
@@ -40,7 +41,6 @@ export interface IUser extends Document {
   favorites: mongoose.Types.ObjectId[];
   isProfileComplete: boolean;
 
-  // Contact monetization fields
   contactCredits: number;
   freeContactUnlocksUsed: number;
   premiumUntil: Date | null;
@@ -235,7 +235,12 @@ const UserSchema = new Schema<IUser>(
       type: Boolean,
       default: false,
     },
-
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      default: "user",
+      index: true,
+    },
     // Contact monetization fields
       contactCredits: {
         type: Number,

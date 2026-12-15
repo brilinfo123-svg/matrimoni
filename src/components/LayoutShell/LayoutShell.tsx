@@ -13,14 +13,17 @@ export default function LayoutShell({
   const pathname = usePathname();
 
   const isMessagesPage = pathname.startsWith("/messages");
+  const isAdminPage = pathname.startsWith("/admin");
+
+  const hideGlobalLayout = isMessagesPage || isAdminPage;
 
   return (
     <>
-      {!isMessagesPage && <Header />}
+      {!hideGlobalLayout && <Header />}
 
       {children}
 
-      {!isMessagesPage && <Footer />}
+      {!hideGlobalLayout && <Footer />}
     </>
   );
 }

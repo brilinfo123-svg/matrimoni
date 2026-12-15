@@ -3,7 +3,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useFavorites } from "@/components/FavoritesProvider/FavoritesProvider";
 import {
@@ -21,9 +20,7 @@ import {
   FiPhone,
   FiShield,
   FiUser,
-  FiUsers,
   FiMessageCircle,
-  FiUnlock,
   FiX,
 } from "react-icons/fi";
 
@@ -113,11 +110,161 @@ function SectionHeader({
     </div>
   );
 }
+function getAge(user: any): number | null {
+  if (typeof user?.age === "number" && user.age > 0) {
+    return user.age;
+  }
 
+  if (!user?.dateOfBirth) return null;
+
+  const dob = new Date(user.dateOfBirth);
+  if (Number.isNaN(dob.getTime())) return null;
+
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+
+  const birthdayPending =
+    today.getMonth() < dob.getMonth() ||
+    (today.getMonth() === dob.getMonth() &&
+      today.getDate() < dob.getDate());
+
+  if (birthdayPending) age--;
+
+  return age > 0 ? age : null;
+}
+
+function normalizeMatchValue(value: unknown): string {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+function isPreferenceSet(value: unknown): boolean {
+  const normalized = normalizeMatchValue(value);
+
+  return (
+    normalized !== "" &&
+    ![
+      "all",
+      "any",
+      "no preference",
+      "doesn't matter",
+      "does not matter",
+      "not specified",
+      "not added",
+    ].includes(normalized)
+  );
+}
+
+function textMatches(preference: unknown, actual: unknown): boolean {
+  if (!isPreferenceSet(preference)) return false;
+
+  const expected = normalizeMatchValue(preference);
+  const actualValue = normalizeMatchValue(actual);
+
+  if (!actualValue || actualValue === "not added") return false;
+
+  return (
+    expected === actualValue ||
+    expected.includes(actualValue) ||
+    actualValue.includes(expected)
+  );
+}
+
+function calculatePreferenceScore(
+  preferences: any,
+  candidate: any
+): number | null {
+  if (!preferences || !candidate) return null;
+
+  let earned = 0;
+  let possible = 0;
+
+  const candidateAge = getAge(candidate);
+
+  const minAge = Number(preferences.partnerAgeMin);
+  const maxAge = Number(preferences.partnerAgeMax);
+
+  const hasMinAge =
+    preferences.partnerAgeMin !== "" &&
+    preferences.partnerAgeMin !== null &&
+    preferences.partnerAgeMin !== undefined &&
+    Number.isFinite(minAge);
+
+  const hasMaxAge =
+    preferences.partnerAgeMax !== "" &&
+    preferences.partnerAgeMax !== null &&
+    preferences.partnerAgeMax !== undefined &&
+    Number.isFinite(maxAge);
+
+  if (hasMinAge || hasMaxAge) {
+    possible += 30;
+
+    if (candidateAge !== null) {
+      const meetsMin = !hasMinAge || candidateAge >= minAge;
+      const meetsMax = !hasMaxAge || candidateAge <= maxAge;
+
+      if (meetsMin && meetsMax) earned += 30;
+    }
+  }
+
+  const checks = [
+    { preference: "partnerState", candidate: "state", weight: 15 },
+    { preference: "partnerCity", candidate: "city", weight: 10 },
+    { preference: "partnerReligion", candidate: "religion", weight: 10 },
+    { preference: "partnerCast", candidate: "cast", weight: 5 },
+    { preference: "partnerEducation", candidate: "education", weight: 10 },
+    { preference: "partnerProfession", candidate: "profession", weight: 10 },
+    {
+      preference: "partnerMaritalStatus",
+      candidate: "maritalStatus",
+      weight: 5,
+    },
+  ];
+
+  checks.forEach(({ preference, candidate: candidateField, weight }) => {
+    const expected = preferences[preference];
+
+    if (!isPreferenceSet(expected)) return;
+
+    possible += weight;
+
+    if (textMatches(expected, candidate[candidateField])) {
+      earned += weight;
+    }
+  });
+
+  if (possible === 0) return null;
+
+  return Math.round((earned / possible) * 100);
+}
+
+function calculateMutualCompatibility(
+  currentUser: any,
+  viewedProfile: any
+): number | null {
+  if (!currentUser || !viewedProfile) return null;
+
+  // Logged-in user's preferences against viewed profile.
+  const firstScore = calculatePreferenceScore(
+    currentUser,
+    viewedProfile
+  );
+
+  // Viewed profile's preferences against logged-in user.
+  const secondScore = calculatePreferenceScore(
+    viewedProfile,
+    currentUser
+  );
+
+  if (firstScore === null || secondScore === null) {
+    return null;
+  }
+
+  return Math.round((firstScore + secondScore) / 2);
+}
 export default function UserProfilePage() {
   const params = useParams();
   const id = typeof params.id === "string" ? params.id : "";
-
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -131,6 +278,18 @@ export default function UserProfilePage() {
   const [contactError, setContactError] = useState("");
     const { isFavorite, toggleFavorite } = useFavorites();
   const isShortlisted = id ? isFavorite(id) : false;
+
+  const [safetyLoading, setSafetyLoading] = useState(false);
+  const [hasReported, setHasReported] = useState(false);
+  const [reportDialog, setReportDialog] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [reportDetails, setReportDetails] = useState("");
+  const [feedbackDialog, setFeedbackDialog] = useState({
+    open: false,
+    title: "",
+    message: "",
+    type: "success" as "success" | "error",
+  });
 
   const handleFavoriteToggle = async () => {
     if (!id || favoriteLoading) return;
@@ -149,7 +308,59 @@ export default function UserProfilePage() {
       setFavoriteLoading(false);
     }
   };
-
+  const handleReportSubmit = async () => {
+    if (!reportReason || safetyLoading) return;
+  
+    try {
+      setSafetyLoading(true);
+  
+      const response = await fetch(`/api/users/${id}/safety`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "report",
+          reason: reportReason,
+          details: reportDetails.trim(),
+        }),
+      });
+  
+      const data = await response.json();
+  
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to submit report.");
+      }
+  
+      setHasReported(true);
+      setReportDialog(false);
+      setReportReason("");
+      setReportDetails("");
+  
+      setFeedbackDialog({
+        open: true,
+        title: "Report Submitted",
+        message:
+          data.message ||
+          "Thank you for helping keep EverMilan safe. Our team will review your report.",
+        type: "success",
+      });
+    } catch (error) {
+      setFeedbackDialog({
+        open: true,
+        title: "Unable to Submit Report",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong. Please try again.",
+        type: "error",
+      });
+    } finally {
+      setSafetyLoading(false);
+    }
+  };
+  
   const handleContactClick = async () => {
     if (!id || unlockingContact) return;
 
@@ -228,7 +439,34 @@ export default function UserProfilePage() {
       setUnlockingContact(false);
     }
   };
-
+  useEffect(() => {
+    if (!id) return;
+  
+    let mounted = true;
+  
+    async function loadSafetyStatus() {
+      try {
+        const response = await fetch(`/api/users/${id}/safety`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+  
+        const data = await response.json();
+  
+        if (!response.ok || !data.success || !mounted) return;
+  
+        setHasReported(Boolean(data.hasReported));
+      } catch (error) {
+        console.error("SAFETY_STATUS_ERROR:", error);
+      }
+    }
+  
+    void loadSafetyStatus();
+  
+    return () => {
+      mounted = false;
+    };
+  }, [id]);
 useEffect(() => {
   if (!id) return;
 
@@ -273,7 +511,36 @@ useEffect(() => {
     mounted = false;
   };
 }, [id]);
+useEffect(() => {
+  let mounted = true;
 
+  async function fetchCurrentUser() {
+    try {
+      const response = await fetch("/api/auth/me", {
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) return;
+
+      const user = data.user || data.profile || data;
+
+      if (mounted && user) {
+        setCurrentUser(user);
+      }
+    } catch (error) {
+      console.error("CURRENT_USER_FETCH_ERROR:", error);
+    }
+  }
+
+  void fetchCurrentUser();
+
+  return () => {
+    mounted = false;
+  };
+}, []);
   useEffect(() => {
     if (!id) return;
 
@@ -344,7 +611,11 @@ useEffect(() => {
     () => profile?.photos?.[0] || null,
     [profile]
   );
-
+  const compatibilityScore = useMemo(() => {
+    if (!currentUser || !profile) return null;
+  
+    return calculateMutualCompatibility(currentUser, profile);
+  }, [currentUser, profile]);
   if (loading) return <ProfileSkeleton />;
 
   if (error || !profile) {
@@ -395,13 +666,49 @@ useEffect(() => {
             <span>Back to discover</span>
           </Link>
 
-          <button
-            type="button"
-            className={styles.moreButton}
-            aria-label="More profile options"
-          >
-            <FiMoreHorizontal aria-hidden="true" />
-          </button>
+          <aside className={styles.sidebar}>
+            {/* VERIFICATION */}
+            {/* <section className={styles.sideCard}>
+              <div className={styles.sideIcon}>
+                <FiShield />
+              </div>
+              <span className={styles.sideEyebrow}>Profile verification</span>
+              <h2>Verification status</h2>
+              <p>Verification information for this profile.</p>
+
+              <div className={styles.verificationList}>
+                <div className={profile.isEmailVerified ? "" : styles.notVerified}>
+                  <span><FiCheck /></span>
+                  <strong>Email {profile.isEmailVerified ? "verified" : "verified"}</strong>
+                </div>
+
+                <div className={profile.isMobileVerified ? "" : styles.notVerified}>
+                  <span><FiCheck /></span>
+                  <strong>Mobile {profile.isMobileVerified ? "verified" : "verified"}</strong>
+                </div>
+
+                <div className={profile.isProfileComplete ? "" : styles.notVerified}>
+                  <span><FiShield /></span>
+                  <strong>Profile {profile.isProfileComplete ? "complete" : "incomplete"}</strong>
+                </div>
+              </div>
+            </section> */}
+
+            {/* REPORT / BLOCK */}
+            <section className={styles.reportCard}>
+              <button
+                type="button"
+                onClick={() => setReportDialog(true)}
+                disabled={hasReported || safetyLoading}
+              >
+                <FiFlag />
+                <span>
+                  {hasReported ? "Profile reported" : "Report this profile"}
+                </span>
+                {hasReported && <FiCheck />}
+              </button>
+            </section>
+          </aside>
         </div>
 
         {/* PROFILE HERO */}
@@ -476,18 +783,30 @@ useEffect(() => {
               <span>{profile.location || "Location not added"}</span>
             </div>
 
-            {/* COMPATIBILITY */}
+            {/* MUTUAL COMPATIBILITY */}
             <div className={styles.compatibilityCard}>
               <div className={styles.matchCircle}>
-                <strong>—</strong>
+                <strong>
+                  {compatibilityScore !== null
+                    ? `${compatibilityScore}%`
+                    : "—"}
+                </strong>
                 <span>match</span>
               </div>
 
               <div>
-                <strong>Compatibility</strong>
+                <strong>Mutual compatibility</strong>
+
                 <p>
-                  Compatibility will be calculated based on your
-                  preferences.
+                  {compatibilityScore !== null
+                    ? compatibilityScore >= 80
+                      ? "Excellent! Your preferences are highly compatible."
+                      : compatibilityScore >= 60
+                      ? "Good match! Many of your preferences are compatible."
+                      : compatibilityScore >= 40
+                      ? "Some preferences match. Explore your similarities."
+                      : "Your preferences have limited compatibility."
+                    : "Add partner preferences to both profiles to calculate compatibility."}
                 </p>
               </div>
 
@@ -623,21 +942,6 @@ useEffect(() => {
               </div>
             </section>
 
-            {/* FAMILY */}
-            <section className={styles.card}>
-              <SectionHeader icon={<FiUsers />} title="Family" />
-              <div className={styles.detailsGrid}>
-                <DetailItem
-                  label="Father's occupation"
-                  value={profile.fatherOccupation}
-                />
-                <DetailItem
-                  label="Mother's occupation"
-                  value={profile.motherOccupation}
-                />
-              </div>
-            </section>
-
             {/* LIFESTYLE */}
             <section className={styles.card}>
               <SectionHeader icon={<FiHome />} title="Lifestyle" />
@@ -723,7 +1027,7 @@ useEffect(() => {
           {/* SIDEBAR */}
           <aside className={styles.sidebar}>
             {/* VERIFICATION */}
-            <section className={styles.sideCard}>
+            {/* <section className={styles.sideCard}>
               <div className={styles.sideIcon}>
                 <FiShield />
               </div>
@@ -747,7 +1051,7 @@ useEffect(() => {
                   <strong>Profile {profile.isProfileComplete ? "complete" : "incomplete"}</strong>
                 </div>
               </div>
-            </section>
+            </section> */}
 
             {/* PRIVACY */}
             <section className={styles.privacyCard}>
@@ -765,13 +1069,16 @@ useEffect(() => {
 
             {/* REPORT / BLOCK */}
             <section className={styles.reportCard}>
-              <button type="button">
+              <button
+                type="button"
+                onClick={() => setReportDialog(true)}
+                disabled={hasReported || safetyLoading}
+              >
                 <FiFlag />
-                <span>Report this profile</span>
-              </button>
-              <button type="button">
-                <FiLock />
-                <span>Block this profile</span>
+                <span>
+                  {hasReported ? "Profile reported" : "Report this profile"}
+                </span>
+                {hasReported && <FiCheck />}
               </button>
             </section>
           </aside>
@@ -953,7 +1260,165 @@ useEffect(() => {
           </section>
         </div>
       )}
+      {/* SUCCESS / ERROR FEEDBACK DIALOG */}
+      {feedbackDialog.open && (
+        <div
+          className={styles.contactOverlay}
+          onClick={() =>
+            setFeedbackDialog((current) => ({
+              ...current,
+              open: false,
+            }))
+          }
+        >
+          <section
+            className={styles.contactDialog}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="feedback-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div
+              className={
+                feedbackDialog.type === "success"
+                  ? styles.contactSuccessIcon
+                  : styles.reportDialogIcon
+              }
+            >
+              {feedbackDialog.type === "success" ? (
+                <FiCheck />
+              ) : (
+                <FiX />
+              )}
+            </div>
 
+            <span className={styles.contactEyebrow}>
+              {feedbackDialog.type === "success"
+                ? "EVERMILAN SAFETY"
+                : "PLEASE TRY AGAIN"}
+            </span>
+
+            <h2 id="feedback-dialog-title">
+              {feedbackDialog.title}
+            </h2>
+
+            <p>{feedbackDialog.message}</p>
+
+            <button
+              type="button"
+              className={styles.contactDoneButton}
+              onClick={() =>
+                setFeedbackDialog((current) => ({
+                  ...current,
+                  open: false,
+                }))
+              }
+            >
+              Done
+            </button>
+          </section>
+        </div>
+      )}
+      {/* REPORT DIALOG */}
+      {reportDialog && (
+        <div
+          className={styles.contactOverlay}
+          onClick={() => !safetyLoading && setReportDialog(false)}
+        >
+          <section
+            className={styles.contactDialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className={styles.contactDialogClose}
+              onClick={() => setReportDialog(false)}
+              disabled={safetyLoading}
+              aria-label="Close report dialog"
+            >
+              <FiX />
+            </button>
+
+            <span className={styles.contactEyebrow}>SAFETY REPORT</span>
+
+            <h2 id="report-dialog-title">Report this profile</h2>
+
+            <p>
+              Help us keep EverMilan safe. Select a reason for reporting this member.
+            </p>
+
+            <label className={styles.reportFieldLabel} htmlFor="reportReason">
+              Reason for report
+            </label>
+
+            <select
+              id="reportReason"
+              className={styles.reportSelect}
+              value={reportReason}
+              onChange={(event) => setReportReason(event.target.value)}
+              disabled={safetyLoading}
+            >
+              <option value="">Select a reason</option>
+              <option value="Fake profile or identity">Fake profile or identity</option>
+              <option value="Inappropriate photos">Inappropriate photos</option>
+              <option value="Harassment or abusive behaviour">
+                Harassment or abusive behaviour
+              </option>
+              <option value="Asking for money or financial fraud">
+                Asking for money or financial fraud
+              </option>
+              <option value="Spam or suspicious activity">
+                Spam or suspicious activity
+              </option>
+              <option value="Misleading information">Misleading information</option>
+              <option value="Other">Other</option>
+            </select>
+
+            <label className={styles.reportFieldLabel} htmlFor="reportDetails">
+              Additional details (optional)
+            </label>
+
+            <textarea
+              id="reportDetails"
+              className={styles.reportTextarea}
+              placeholder="Tell us a little more about the issue..."
+              value={reportDetails}
+              onChange={(event) => setReportDetails(event.target.value)}
+              maxLength={1000}
+              rows={4}
+              disabled={safetyLoading}
+            />
+
+            <span className={styles.reportCharacterCount}>
+              {reportDetails.length}/1000
+            </span>
+
+            <div className={styles.reportDialogActions}>
+              <button
+                type="button"
+                className={styles.reportCancelButton}
+                onClick={() => setReportDialog(false)}
+                disabled={safetyLoading}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className={styles.reportSubmitButton}
+                onClick={handleReportSubmit}
+                disabled={!reportReason || safetyLoading}
+              >
+                <FiFlag />
+                {safetyLoading ? "Submitting..." : "Submit report"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

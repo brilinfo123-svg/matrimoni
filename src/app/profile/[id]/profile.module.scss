@@ -1311,7 +1311,7 @@
   min-height: 45px;
   padding: 0 16px;
   border: 0;
-  color: #777;
+  color: #4b4a4a;
   background: #fff;
   text-align: left;
   font-size: 11px;
@@ -1679,3 +1679,596 @@
     transform: none;
   }
 }
+
+
+
+
+
+/* =========================================================
+   EVERMILAN - PREMIUM MOBILE PROFILE REDESIGN
+   Append this at the END of profile.module.scss
+   ========================================================= */
+
+   @media (max-width: 620px) {
+    .page {
+      padding: 14px 0 30px;
+      min-height: 100vh;
+      background: #faf7f8;
+    }
+  
+    .container {
+      width: calc(100% - 24px);
+    }
+  
+    /* Top navigation */
+    .topBar {
+      margin-bottom: 12px;
+    }
+  
+    .backButton {
+      min-height: 36px;
+      padding: 8px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid #f0e4e9;
+      border-radius: 8px;
+      background: #fff;
+      color: #7e2648;
+      font-size: 11px;
+      font-weight: 700;
+    }
+  
+    .moreButton {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+    }
+  
+    /* Profile hero */
+    .profileHero {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 12px;
+      border: 1px solid #f0e3e9;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 8px 28px rgba(66, 29, 46, 0.06);
+    }
+  
+    .photoSection {
+      width: 100%;
+    }
+  
+    .profilePhoto {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1.12 / 1;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #f4d9e3, #a83268);
+      box-shadow: none;
+    }
+  
+    .profilePhotoButton {
+      border-radius: 15px;
+    }
+  
+    .profilePhoto > span {
+      font-size: 62px;
+    }
+  
+    .onlineBadge {
+      left: 10px;
+      bottom: 10px;
+      padding: 7px 10px;
+      font-size: 10px;
+    }
+  
+    .photoCount {
+      margin-top: 9px;
+      font-size: 11px;
+    }
+  
+    /* Profile information */
+    .profileInfo {
+      padding: 0 5px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+  
+    .statusRow {
+      margin-bottom: 8px;
+    }
+  
+    .verifiedBadge {
+      padding: 6px 10px;
+      font-size: 10px;
+    }
+  
+    .profileInfo h1 {
+      margin: 0;
+      color: #30212a;
+      font-size: 29px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.8px;
+      overflow-wrap: anywhere;
+    }
+  
+    .subtitle {
+      margin-top: 7px;
+      color: #62545b;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+  
+    .location {
+      margin-top: 7px;
+      color: #887b82;
+      font-size: 12px;
+    }
+  
+    /* Hide placeholder compatibility card on mobile */
+    .compatibilityCard {
+      display: none;
+    }
+  
+    /* Profile action buttons */
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 17px;
+    }
+  
+    .messageButton,
+    .callButton,
+    .whatsappButton {
+      width: 100%;
+      min-width: 0;
+      min-height: 47px;
+      padding: 0 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+  
+    .messageButton {
+      color: #fff;
+      border-color: #7e2648;
+      background: #7e2648;
+    }
+  
+    .messageButton:hover {
+      color: #fff;
+      background: #651d3a;
+    }
+  
+    .callButton {
+      color: #7e2648;
+      border-color: #ead5df;
+      background: #fff7fa;
+    }
+  
+    .whatsappButton {
+      color: #168b50;
+      border-color: #ccebd9;
+      background: #f1fbf5;
+    }
+  
+    .shortlistButton {
+      grid-column: auto;
+      width: 100%;
+      min-width: 0;
+      min-height: 47px;
+      padding: 0;
+      border-radius: 12px;
+    }
+  
+    .contactError {
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    .reportSelect,
+    .reportTextarea {
+      font-size: 12px !important;
+    }
+    .reportFieldLabel {
+      font-size: 12px !important;
+    }
+    /* Main content */
+    .contentLayout {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-top: 16px;
+    }
+  
+    .mainContent {
+      width: 100%;
+      gap: 13px;
+    }
+  
+    .card {
+      width: 100%;
+      padding: 17px 15px;
+      border: 1px solid #f0e7eb;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 5px 18px rgba(66, 29, 46, 0.035);
+    }
+  
+    .sectionHeader {
+      margin-bottom: 16px;
+    }
+  
+    .sectionTitle {
+      gap: 10px;
+    }
+  
+    .sectionIcon {
+      width: 35px;
+      height: 35px;
+      flex-shrink: 0;
+      border-radius: 11px;
+      color: #7e2648;
+      background: #fbedf2;
+    }
+  
+    .sectionTitle h2 {
+      color: #30212a;
+      font-size: 15px;
+      font-weight: 750;
+    }
+  
+    .aboutText {
+      color: #6f6269;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+  
+    /* Details in two columns */
+    .detailsGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px 12px;
+    }
+  
+    .detailItem {
+      min-width: 0;
+      gap: 5px;
+      padding: 0 0 11px;
+      border-bottom: 1px solid #f2ebee;
+    }
+  
+    .detailItem span {
+      color: #9b8d94;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.045em;
+    }
+  
+    .detailItem strong {
+      color: #382b32;
+      font-size: 12px;
+      font-weight: 650;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+  
+    .subsection h3 {
+      margin-bottom: 12px;
+      color: #7e2648;
+      font-size: 12px;
+      font-weight: 750;
+    }
+  
+    .divider {
+      margin: 17px 0;
+    }
+  
+    .preferenceIntro {
+      margin: -4px 0 15px;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+  
+    /* Photo gallery */
+    .profilePhotos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 13px;
+    }
+  
+    .galleryPhotoButton {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+    }
+  
+    .galleryPhotoButton img {
+      width: 100%;
+      height: 100%;
+    }
+  
+    /* Sidebar */
+    .sidebar {
+      position: static;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+  
+    .sideCard {
+      padding: 17px;
+      border-radius: 16px;
+      box-shadow: 0 5px 18px rgba(66, 29, 46, 0.035);
+    }
+  
+    .sideIcon {
+      width: 38px;
+      height: 38px;
+      margin-bottom: 11px;
+      border-radius: 11px;
+    }
+  
+    .sideCard h2 {
+      font-size: 17px;
+    }
+  
+    .verificationList {
+      gap: 10px;
+      margin-top: 14px;
+    }
+  
+    .privacyCard {
+      padding: 15px;
+      border-radius: 14px;
+    }
+  
+    .reportCard {
+      border-radius: 8px;
+    }
+  
+    .reportCard button {
+      min-height: 35px;
+      font-size: 11px;
+      padding: 0 12px;
+      font-weight: 600;
+    }
+  
+    /* Safety information */
+    .safetyCard {
+      gap: 11px;
+      padding: 15px;
+      border-radius: 15px;
+    }
+  
+    .safetyIcon {
+      width: 35px;
+      height: 35px;
+    }
+  
+    .safetyCard strong {
+      font-size: 12px;
+    }
+  
+    .safetyCard p {
+      font-size: 11px;
+    }
+  
+    /* Bottom interest CTA */
+    .bottomCta {
+      position: sticky;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      z-index: 30;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      padding: 11px;
+      border: 1px solid #ead5df;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 6px 25px rgba(53, 22, 37, 0.13);
+      backdrop-filter: blur(12px);
+    }
+  
+    .bottomCta > div:first-child {
+      min-width: 0;
+      flex: 1;
+      gap: 9px;
+    }
+  
+    .bottomIcon {
+      width: 37px;
+      height: 37px;
+      flex-shrink: 0;
+      border-radius: 11px;
+      background: #fbedf2;
+    }
+  
+    .bottomCta strong {
+      display: block;
+      color: #382530;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+  
+    .bottomCta p {
+      display: none;
+    }
+  
+    .bottomButton {
+      min-height: 42px;
+      flex-shrink: 0;
+      padding: 0 13px;
+      border-radius: 10px;
+      background: #7e2648;
+      font-size: 11px;
+    }
+  
+    /* Contact dialog */
+    .contactDialog {
+      max-width: 390px;
+      padding: 30px 20px;
+      border-radius: 19px;
+    }
+  
+    .contactDialog h2 {
+      font-size: 18px;
+    }
+    .contactDialog p {
+      font-size: 11px;
+    }
+  
+    .contactMobileNumber {
+      font-size: 16px;
+    }
+  }
+  
+  /* Small phones */
+  @media (max-width: 380px) {
+    .container {
+      width: calc(100% - 18px);
+    }
+  
+    .profileHero {
+      padding: 10px;
+    }
+  
+    .profilePhoto {
+      aspect-ratio: 1 / 1;
+    }
+  
+    .profileInfo h1 {
+      font-size: 26px;
+    }
+  
+    .card {
+      padding: 15px 12px;
+    }
+  
+    .detailsGrid {
+      gap: 12px 9px;
+    }
+  
+    .detailItem strong {
+      font-size: 11px;
+    }
+  
+    .bottomButton {
+      padding: 0 10px;
+      font-size: 10px;
+    }
+  }
+  
+  /* Accessibility */
+  @media (prefers-reduced-motion: reduce) {
+    .profilePhotoButton .profilePhotoImage,
+    .galleryPhotoButton img {
+      transition: none;
+    }
+  }
+  
+  .reportFieldLabel {
+    display: block;
+    margin: 18px 0 8px;
+    color: #44343b;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+  }
+  
+  .reportSelect,
+  .reportTextarea {
+    display: block;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #eadde2;
+    border-radius: 10px;
+    background: #fff;
+    color: #2b2327;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+  }
+  
+  .reportSelect:focus,
+  .reportTextarea:focus {
+    border-color: #9b4564;
+    box-shadow: 0 0 0 3px rgba(126, 38, 72, 0.08);
+  }
+  
+  .reportTextarea {
+    resize: vertical;
+    min-height: 100px;
+  }
+  
+  .reportCharacterCount {
+    display: block;
+    margin-top: 5px;
+    color: #91838a;
+    font-size: 11px;
+    text-align: right;
+  }
+  
+  .reportDialogActions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  
+  .reportCancelButton,
+  .reportSubmitButton {
+    flex: 1;
+    min-height: 44px;
+    border: 0;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  
+  .reportCancelButton {
+    background: #f5eef1;
+    color: #59464e;
+  }
+  
+  .reportSubmitButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #7e2648;
+    color: #fff;
+  }
+  
+  .reportSubmitButton:disabled,
+  .reportCancelButton:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  
+  .reportCard button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  
+  @media (max-width: 480px) {
+    .reportDialogActions {
+      flex-direction: column-reverse;
+    }
+  
+    .reportCancelButton,
+    .reportSubmitButton {
+      width: 100%;
+      min-height: 46px;
+    }
+  }
+  

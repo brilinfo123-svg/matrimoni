@@ -663,7 +663,7 @@
 
 @media (max-width: 768px) {
   .container {
-    width: min(100% - 28px, 1280px);
+    width: min(100% - 0px, 1280px);
     min-height: 55px;
   }
 
@@ -745,7 +745,7 @@
 
 @media (max-width: 400px) {
   .container {
-    width: min(100% - 20px, 1280px);
+    width: min(100% - 0px, 1280px);
     gap: 10px;
   }
 
@@ -813,5 +813,215 @@
 
   .authLoading span {
     animation: none;
+  }
+}
+
+// Mobile resposnive menu
+
+/* Mobile profile - hidden on desktop */
+.mobileProfile {
+  display: none;
+}
+
+/* Mobile bottom navigation - hidden on desktop */
+.mobileBottomNav {
+  display: none;
+}
+
+@media (max-width: 678px) {
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    width: 100%;
+    background: #ffffff;
+    border-bottom: 1px solid #efe2e7;
+    box-shadow: 0 2px 12px rgba(43, 35, 39, 0.05);
+  }
+
+  .container {
+    min-height: 64px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .logo img {
+    width: 135px;
+    height: auto;
+    max-height: 48px;
+    object-fit: contain;
+  }
+
+  /* Hide desktop navigation and actions */
+  .desktopNav,
+  .desktopActions {
+    display: none !important;
+  }
+
+  /* Show profile beside logo */
+  .mobileProfile {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .mobileProfileLink {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #2b2327;
+    min-width: 0;
+    max-width: 190px;
+  }
+
+  .mobileProfileName {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 125px;
+  }
+
+  .mobileLogin {
+    color: #7e2648;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .mobileAccountAvatar {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #faebf1;
+    border: 1px solid #efe2e7;
+  }
+
+  .mobileAccountAvatarImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .mobileUserInitials {
+    font-size: 13px;
+    font-weight: 700;
+    color: #7e2648;
+  }
+
+  /* Fixed bottom app navigation */
+  .mobileBottomNav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+    width: 100%;
+    min-height: 64px;
+    padding: 7px 4px calc(7px + env(safe-area-inset-bottom));
+    align-items: center;
+    justify-content: space-around;
+    background: #ffffff;
+    border-top: 1px solid #efe2e7;
+    box-shadow: 0 -3px 16px rgba(43, 35, 39, 0.07);
+  }
+
+  .bottomNavLink {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #7d7177;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .bottomNavIcon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    line-height: 1;
+  }
+
+  .bottomNavIcon svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 1.9;
+  }
+
+  .bottomNavLabel {
+    font-size: 10px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .bottomNavBadge {
+    position: absolute;
+    top: -7px;
+    right: -10px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #be5b77;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    border: 1px solid #ffffff;
+  }
+}
+
+/* Extra small phones */
+@media (max-width: 380px) {
+  .container {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .logo img {
+    width: 115px;
+  }
+
+  .mobileProfileLink {
+    gap: 6px;
+  }
+
+  .mobileProfileName {
+    font-size: 12px;
+    max-width: 105px;
+  }
+
+  .bottomNavLabel {
+    font-size: 9px;
+  }
+
+  .bottomNavIcon svg {
+    width: 19px;
+    height: 19px;
   }
 }

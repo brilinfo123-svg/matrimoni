@@ -17,141 +17,160 @@ export default function NotificationPrompt() {
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
+ 
+useEffect(() => {
+  let timer: NodeJS.Timeout | undefined;
+  let isMounted = true;
 
-    const checkNotificationStatus = async () => {
-      try {
-        // -----------------------------------------
-        // Browser support check
-        // -----------------------------------------
-        if (
-          typeof window === "undefined" ||
-          !("Notification" in window) ||
-          !("serviceWorker" in navigator) ||
-          !("PushManager" in window)
-        ) {
-          return;
-        }
+  const checkNotificationStatus = async () => {
+    try {
+      // -----------------------------------------
+      // 1. Check browser support
+      // -----------------------------------------
+      if (
+        typeof window === "undefined" ||
+        !("Notification" in window) ||
+        !("serviceWorker" in navigator) ||
+        !("PushManager" in window)
+      ) {
+        return;
+      }
 
-        // -----------------------------------------
-        // Permission denied
-        // -----------------------------------------
-        if (Notification.permission === "denied") {
-          console.log(
-            "NOTIFICATION_PROMPT: Permission denied"
-          );
+      // -----------------------------------------
+      // 2. Check user authentication
+      // -----------------------------------------
+      const authResponse = await fetch("/api/auth/me", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
 
-          setShowModal(false);
-          return;
-        }
-
-        // -----------------------------------------
-        // Check actual Push subscription
-        // -----------------------------------------
-        const registrations =
-          await navigator.serviceWorker.getRegistrations();
-
-        let hasSubscription = false;
-
-        for (const registration of registrations) {
-          try {
-            const subscription =
-              await registration.pushManager.getSubscription();
-
-            if (subscription) {
-              hasSubscription = true;
-              break;
-            }
-          } catch (error) {
-            console.error(
-              "NOTIFICATION_PROMPT: Subscription check failed:",
-              error
-            );
-          }
-        }
-
-        // -----------------------------------------
-        // Notifications already enabled
-        // -----------------------------------------
-        if (hasSubscription) {
-          console.log(
-            "NOTIFICATION_PROMPT: Notifications already enabled"
-          );
-
-          localStorage.setItem(
-            NOTIFICATION_ENABLED_KEY,
-            "true"
-          );
-
-          // Remove old Maybe Later state
-          localStorage.removeItem(
-            NOTIFICATION_LATER_KEY
-          );
-
-          setShowModal(false);
-
-          return;
-        }
-
-        // -----------------------------------------
-        // Check if user clicked Maybe Later
-        // -----------------------------------------
-        const maybeLater =
-          localStorage.getItem(
-            NOTIFICATION_LATER_KEY
-          );
-
-        if (maybeLater === "true") {
-          /*
-           * Check sessionStorage.
-           *
-           * sessionStorage survives page refresh,
-           * but is cleared when the browser tab/session
-           * is closed.
-           */
-          const alreadyShownThisSession =
-            sessionStorage.getItem(
-              "notification_prompt_handled"
-            );
-
-          if (alreadyShownThisSession === "true") {
-            console.log(
-              "NOTIFICATION_PROMPT: Already dismissed in this session"
-            );
-
-            setShowModal(false);
-
-            return;
-          }
-        }
-
-        // -----------------------------------------
-        // Show modal
-        // -----------------------------------------
+      if (!authResponse.ok) {
         console.log(
-          "NOTIFICATION_PROMPT: Notifications are not enabled"
+          "NOTIFICATION_PROMPT: User is not logged in"
         );
 
-        timer = setTimeout(() => {
-          setShowModal(true);
-        }, 1200);
-      } catch (error) {
-        console.error(
-          "NOTIFICATION_PROMPT: Failed to check status:",
-          error
-        );
+        if (isMounted) setShowModal(false);
+        return;
       }
-    };
 
+      console.log(
+        "NOTIFICATION_PROMPT: User authenticated"
+      );
+
+      // -----------------------------------------
+      // 3. Permission denied
+      // -----------------------------------------
+      if (Notification.permission === "denied") {
+        if (isMounted) setShowModal(false);
+        return;
+      }
+
+      // -----------------------------------------
+      // 4. Check actual Push subscription
+      // -----------------------------------------
+      const registrations =
+        await navigator.serviceWorker.getRegistrations();
+
+      let hasSubscription = false;
+
+      for (const registration of registrations) {
+        try {
+          const subscription =
+            await registration.pushManager.getSubscription();
+
+          if (subscription) {
+            hasSubscription = true;
+            break;
+          }
+        } catch (error) {
+          console.error(
+            "NOTIFICATION_PROMPT: Subscription check failed:",
+            error
+          );
+        }
+      }
+
+      // -----------------------------------------
+      // 5. Already enabled
+      // -----------------------------------------
+      if (hasSubscription) {
+        localStorage.setItem(
+          NOTIFICATION_ENABLED_KEY,
+          "true"
+        );
+
+        localStorage.removeItem(
+          NOTIFICATION_LATER_KEY
+        );
+
+        if (isMounted) setShowModal(false);
+        return;
+      }
+
+      // -----------------------------------------
+      // 6. Maybe Later check
+      // -----------------------------------------
+      const maybeLater = localStorage.getItem(
+        NOTIFICATION_LATER_KEY
+      );
+
+      if (maybeLater === "true") {
+        const alreadyShownThisSession =
+          sessionStorage.getItem(
+            "notification_prompt_handled"
+          );
+
+        if (alreadyShownThisSession === "true") {
+          if (isMounted) setShowModal(false);
+          return;
+        }
+      }
+
+      // -----------------------------------------
+      // 7. Show modal only for logged-in users
+      // -----------------------------------------
+      console.log(
+        "NOTIFICATION_PROMPT: Showing notification modal"
+      );
+
+      timer = setTimeout(() => {
+        if (isMounted) setShowModal(true);
+      }, 1200);
+
+    } catch (error) {
+      console.error(
+        "NOTIFICATION_PROMPT: Failed to check status:",
+        error
+      );
+
+      if (isMounted) setShowModal(false);
+    }
+  };
+
+  checkNotificationStatus();
+
+  // Recheck authentication when login/logout changes
+  const handleAuthChange = () => {
+    if (timer) clearTimeout(timer);
+    setShowModal(false);
     checkNotificationStatus();
+  };
 
-    return () => {
-      if (timer) {
-        clearTimeout(timer);
-      }
-    };
-  }, []);
+  window.addEventListener("auth-change", handleAuthChange);
+
+  return () => {
+    isMounted = false;
+
+    if (timer) clearTimeout(timer);
+
+    window.removeEventListener(
+      "auth-change",
+      handleAuthChange
+    );
+  };
+}, []);
+
 
   // -----------------------------------------
   // Enable Notifications

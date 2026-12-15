@@ -1,5 +1,7 @@
+
 import { NextRequest, NextResponse } from "next/server";
 
+import { auth } from "@/auth";
 import PushSubscription from "@/models/PushSubscription";
 import { connectDB } from "@/lib/mongodb";
 import {
@@ -9,34 +11,36 @@ import {
 
 export async function POST(request: NextRequest) {
   try {
+    // 1. Try custom JWT authentication first
     const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
 
-    if (!token) {
+    let userId: string | null = null;
+
+    if (token) {
+      const payload = await verifyAuthToken(token);
+      userId = payload?.userId ?? null;
+    }
+
+    // 2. Fallback to NextAuth session
+    if (!userId) {
+      const session = await auth();
+      userId = session?.user?.id
+        ? String(session.user.id)
+        : null;
+    }
+
+    // 3. Reject unauthenticated requests
+    if (!userId) {
       return NextResponse.json(
         {
           success: false,
-          message: "Unauthorized",
+          message: "Unauthorized. Please login again.",
         },
-        {
-          status: 401,
-        },
+        { status: 401 },
       );
     }
 
-    const payload = await verifyAuthToken(token);
-
-    if (!payload?.userId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid session",
-        },
-        {
-          status: 401,
-        },
-      );
-    }
-
+    // 4. Validate subscription
     const subscription = await request.json();
 
     if (
@@ -49,12 +53,11 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "Invalid push subscription",
         },
-        {
-          status: 400,
-        },
+        { status: 400 },
       );
     }
 
+    // 5. Save subscription
     await connectDB();
 
     await PushSubscription.findOneAndUpdate(
@@ -62,10 +65,8 @@ export async function POST(request: NextRequest) {
         endpoint: subscription.endpoint,
       },
       {
-        userId: String(payload.userId),
-
+        userId,
         endpoint: subscription.endpoint,
-
         keys: {
           p256dh: subscription.keys.p256dh,
           auth: subscription.keys.auth,
@@ -90,9 +91,7 @@ export async function POST(request: NextRequest) {
         success: false,
         message: "Failed to save push subscription",
       },
-      {
-        status: 500,
-      },
+      { status: 500 },
     );
   }
 }

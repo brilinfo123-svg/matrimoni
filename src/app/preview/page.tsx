@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -31,11 +32,6 @@ const profileSections = [
     icon: FiBriefcase,
   },
   {
-    id: "family",
-    title: "Family",
-    icon: FiUsers,
-  },
-  {
     id: "lifestyle",
     title: "Lifestyle",
     icon: FiHeart,
@@ -48,68 +44,54 @@ const profileSections = [
 ];
 
 type ProfileData = {
-  id: string;
+  _id: string;
+  profileFor?: string;
 
-  name: string;
   firstName: string;
   lastName: string;
-
-  age: number | null;
   gender: string;
+  dateOfBirth: string;
 
-  location: string;
-  city: string;
   state: string;
-
-  about: string;
-
-  height: string;
-  maritalStatus: string;
+  city: string;
+  religion: string;
+  cast: string;
   motherTongue: string;
+  maritalStatus: string;
 
   education: string;
-  fieldOfStudy: string;
-  institute: string;
-
+  college: string;
   profession: string;
-  employment: string;
-  industry: string;
   company: string;
+  income: string;
 
-  familyType: string;
-  familyLocation: string;
-  siblings: string;
+  aboutYourself: string;
 
   diet: string;
   smoking: string;
   drinking: string;
 
-  interests: string[];
+  partnerAgeMin: string;
+  partnerAgeMax: string;
+  partnerState: string;
+  partnerCity: string;
+  partnerReligion: string;
+  partnerCast: string;
+  partnerEducation: string;
+  partnerProfession: string;
+  partnerMaritalStatus: string;
 
-  preferredAgeMin: string;
-  preferredAgeMax: string;
-  preferredLocation: string;
-  preferredEducation: string;
-  preferredProfession: string;
-  preferredMaritalStatus: string;
-
-  profileImage: string;
   photos: string[];
 
-  isEmailVerified: boolean;
-  isMobileVerified: boolean;
+  isMobileVisible: boolean;
+  isActive: boolean;
   isProfileComplete: boolean;
-  verified: boolean;
-
-  completion: number;
 };
 
-function displayValue(value: string | number | null | undefined) {
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
+function displayValue(
+  value: string | number | null | undefined
+) {
+  if (value === null || value === undefined || value === "") {
     return "Not added";
   }
 
@@ -124,15 +106,53 @@ function getInitials(profile: ProfileData) {
 }
 
 function getLocation(profile: ProfileData) {
-  if (profile.location) {
-    return profile.location;
+  return [profile.city, profile.state]
+    .filter(Boolean)
+    .join(", ") || "Location not added";
+}
+
+function getPartnerLocation(profile: ProfileData) {
+  return [profile.partnerCity, profile.partnerState]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function calculateAge(dateOfBirth: string) {
+  if (!dateOfBirth) return null;
+
+  // Parse YYYY-MM-DD as a local date to avoid timezone shifts.
+  const parts = dateOfBirth.split("-").map(Number);
+
+  if (parts.length !== 3 || parts.some(Number.isNaN)) {
+    return null;
   }
 
-  if (profile.city && profile.state) {
-    return `${profile.city}, ${profile.state}`;
+  const [year, month, day] = parts;
+
+  const birthDate = new Date(year, month - 1, day);
+
+  if (
+    birthDate.getFullYear() !== year ||
+    birthDate.getMonth() !== month - 1 ||
+    birthDate.getDate() !== day
+  ) {
+    return null;
   }
 
-  return profile.city || profile.state || "Location not added";
+  const today = new Date();
+
+  let age = today.getFullYear() - year;
+
+  const monthDifference = today.getMonth() - (month - 1);
+
+  if (
+    monthDifference < 0 ||
+    (monthDifference === 0 && today.getDate() < day)
+  ) {
+    age--;
+  }
+
+  return age >= 0 ? age : null;
 }
 
 export default function ProfilePreviewPage() {
@@ -157,9 +177,9 @@ export default function ProfilePreviewPage() {
 
         const data = await response.json();
 
-        if (!response.ok || !data.success) {
+        if (!response.ok || !data.success || !data.profile) {
           throw new Error(
-            data.message || "Unable to load profile",
+            data.message || "Unable to load profile"
           );
         }
 
@@ -170,7 +190,7 @@ export default function ProfilePreviewPage() {
         setError(
           err instanceof Error
             ? err.message
-            : "Unable to load your profile.",
+            : "Unable to load your profile."
         );
       } finally {
         setLoading(false);
@@ -229,10 +249,7 @@ export default function ProfilePreviewPage() {
                 "We could not load your profile information."}
             </p>
 
-            <Link
-              href="/edit"
-              className={styles.backButton}
-            >
+            <Link href="/edit" className={styles.backButton}>
               <FiEdit3 />
               <span>Edit profile</span>
             </Link>
@@ -244,25 +261,17 @@ export default function ProfilePreviewPage() {
 
   const location = getLocation(profile);
   const initials = getInitials(profile);
+  const age = calculateAge(profile.dateOfBirth);
 
-  const primaryPhoto =
-    profile.profileImage ||
-    profile.photos?.[0] ||
-    "";
+  const primaryPhoto = profile.photos?.[0] || "";
 
   const aboutText =
-    profile.about?.trim() ||
-    [
-      profile.profession &&
-        `I work as ${profile.profession}.`,
-      profile.education &&
-        `I have studied ${profile.education}.`,
-      profile.city &&
-        `I am based in ${profile.city}.`,
-    ]
-      .filter(Boolean)
-      .join(" ") ||
+    profile.aboutYourself?.trim() ||
     "You have not added an about section yet.";
+
+  const partnerLocation = getPartnerLocation(profile);
+
+  const isProfileVisible = profile.isActive === true;
 
   return (
     <main className={styles.page}>
@@ -272,10 +281,7 @@ export default function ProfilePreviewPage() {
       <div className={styles.container}>
         {/* TOP BAR */}
         <div className={styles.topBar}>
-          <Link
-            href="/dashboard"
-            className={styles.backButton}
-          >
+          <Link href="/dashboard" className={styles.backButton}>
             <FiArrowLeft aria-hidden="true" />
             <span>Back to dashboard</span>
           </Link>
@@ -285,10 +291,7 @@ export default function ProfilePreviewPage() {
             <span>Profile preview</span>
           </div>
 
-          <Link
-            href="/edit"
-            className={styles.editButton}
-          >
+          <Link href="/edit" className={styles.editButton}>
             <FiEdit3 aria-hidden="true" />
             <span>Edit profile</span>
           </Link>
@@ -330,21 +333,12 @@ export default function ProfilePreviewPage() {
                 {primaryPhoto ? (
                   <img
                     src={primaryPhoto}
-                    alt={`${profile.name} profile`}
+                    alt={`${profile.firstName} ${profile.lastName} profile`}
                   />
                 ) : (
                   <span>{initials}</span>
                 )}
-
-                <span className={styles.onlineDot} />
               </div>
-
-              {profile.verified && (
-                <div className={styles.verifiedBadge}>
-                  <FiCheck aria-hidden="true" />
-                  <span>Verified profile</span>
-                </div>
-              )}
             </div>
 
             <div className={styles.heroInfo}>
@@ -355,21 +349,17 @@ export default function ProfilePreviewPage() {
                   </div>
 
                   <h1>
-                    {displayValue(profile.name)}
+                    {displayValue(profile.firstName)}{" "}
+                    {displayValue(profile.lastName)}
                   </h1>
 
                   <p className={styles.basicLine}>
-                    {profile.age !== null && (
+                    {age !== null && (
                       <>
-                        <span>{profile.age}</span>
+                        <span>{age}</span>
                         <span>years</span>
+                        <span className={styles.separator}>•</span>
                       </>
-                    )}
-
-                    {profile.age !== null && (
-                      <span className={styles.separator}>
-                        •
-                      </span>
                     )}
 
                     <span>
@@ -426,6 +416,13 @@ export default function ProfilePreviewPage() {
                     {displayValue(profile.maritalStatus)}
                   </strong>
                 </div>
+
+                <div>
+                  <span>Religion</span>
+                  <strong>
+                    {displayValue(profile.religion)}
+                  </strong>
+                </div>
               </div>
             </div>
           </div>
@@ -440,7 +437,9 @@ export default function ProfilePreviewPage() {
                 <strong>Profile visibility</strong>
 
                 <span>
-                  Visible to members based on your settings
+                  {isProfileVisible
+                    ? "Your profile is active."
+                    : "Your profile is currently inactive."}
                 </span>
               </div>
             </div>
@@ -471,9 +470,7 @@ export default function ProfilePreviewPage() {
                     ? styles.activeSectionButton
                     : styles.sectionButton
                 }
-                onClick={() =>
-                  scrollToSection(section.id)
-                }
+                onClick={() => scrollToSection(section.id)}
               >
                 <Icon aria-hidden="true" />
                 <span>{section.title}</span>
@@ -506,10 +503,9 @@ export default function ProfilePreviewPage() {
                   </span>
 
                   <div>
-                    <span>Looking for</span>
-
+                    <span>Mother tongue</span>
                     <strong>
-                      A meaningful relationship
+                      {displayValue(profile.motherTongue)}
                     </strong>
                   </div>
                 </div>
@@ -521,10 +517,31 @@ export default function ProfilePreviewPage() {
 
                   <div>
                     <span>Based in</span>
-
                     <strong>{location}</strong>
                   </div>
                 </div>
+              </div>
+
+              <div className={styles.detailGrid}>
+                <DetailItem
+                  label="Gender"
+                  value={profile.gender}
+                />
+
+                <DetailItem
+                  label="Religion"
+                  value={profile.religion}
+                />
+
+                <DetailItem
+                  label="Caste"
+                  value={profile.cast}
+                />
+
+                <DetailItem
+                  label="Marital status"
+                  value={profile.maritalStatus}
+                />
               </div>
             </section>
 
@@ -546,13 +563,8 @@ export default function ProfilePreviewPage() {
                 />
 
                 <DetailItem
-                  label="Field of study"
-                  value={profile.fieldOfStudy}
-                />
-
-                <DetailItem
-                  label="Institute"
-                  value={profile.institute}
+                  label="College / Institute"
+                  value={profile.college}
                 />
 
                 <DetailItem
@@ -561,52 +573,18 @@ export default function ProfilePreviewPage() {
                 />
 
                 <DetailItem
-                  label="Employment"
-                  value={profile.employment}
-                />
-
-                <DetailItem
-                  label="Industry"
-                  value={profile.industry}
-                />
-
-                <DetailItem
                   label="Company"
                   value={profile.company}
                 />
 
                 <DetailItem
+                  label="Annual income"
+                  value={profile.income}
+                />
+
+                <DetailItem
                   label="Work location"
                   value={location}
-                />
-              </div>
-            </section>
-
-            {/* FAMILY */}
-            <section
-              id="family"
-              className={styles.card}
-            >
-              <SectionHeader
-                icon={<FiUsers />}
-                title="Family"
-                subtitle="Family background"
-              />
-
-              <div className={styles.detailGrid}>
-                <DetailItem
-                  label="Family type"
-                  value={profile.familyType}
-                />
-
-                <DetailItem
-                  label="Family location"
-                  value={profile.familyLocation}
-                />
-
-                <DetailItem
-                  label="Siblings"
-                  value={profile.siblings}
                 />
               </div>
             </section>
@@ -619,7 +597,7 @@ export default function ProfilePreviewPage() {
               <SectionHeader
                 icon={<FiHeart />}
                 title="Lifestyle"
-                subtitle="Everyday preferences and habits"
+                subtitle="Your everyday habits and personal background"
               />
 
               <div className={styles.lifestyleGrid}>
@@ -639,31 +617,20 @@ export default function ProfilePreviewPage() {
                 />
 
                 <LifestyleItem
-                  label="Height"
-                  value={profile.height}
+                  label="Mother tongue"
+                  value={profile.motherTongue}
+                />
+
+                <LifestyleItem
+                  label="Religion"
+                  value={profile.religion}
+                />
+
+                <LifestyleItem
+                  label="Caste"
+                  value={profile.cast}
                 />
               </div>
-
-              {profile.interests?.length > 0 && (
-                <div className={styles.interestsBlock}>
-                  <div className={styles.blockLabel}>
-                    Interests & hobbies
-                  </div>
-
-                  <div className={styles.interestList}>
-                    {profile.interests.map(
-                      (interest) => (
-                        <span
-                          key={interest}
-                          className={styles.interest}
-                        >
-                          {interest}
-                        </span>
-                      ),
-                    )}
-                  </div>
-                </div>
-              )}
             </section>
 
             {/* PARTNER PREFERENCES */}
@@ -681,31 +648,41 @@ export default function ProfilePreviewPage() {
                 <PreferenceRow
                   label="Age"
                   value={
-                    profile.preferredAgeMin &&
-                    profile.preferredAgeMax
-                      ? `${profile.preferredAgeMin} – ${profile.preferredAgeMax} years`
+                    profile.partnerAgeMin &&
+                    profile.partnerAgeMax
+                      ? `${profile.partnerAgeMin} – ${profile.partnerAgeMax} years`
                       : ""
                   }
                 />
 
                 <PreferenceRow
                   label="Location"
-                  value={profile.preferredLocation}
+                  value={partnerLocation}
+                />
+
+                <PreferenceRow
+                  label="Religion"
+                  value={profile.partnerReligion}
+                />
+
+                <PreferenceRow
+                  label="Caste"
+                  value={profile.partnerCast}
                 />
 
                 <PreferenceRow
                   label="Education"
-                  value={profile.preferredEducation}
+                  value={profile.partnerEducation}
                 />
 
                 <PreferenceRow
                   label="Profession"
-                  value={profile.preferredProfession}
+                  value={profile.partnerProfession}
                 />
 
                 <PreferenceRow
                   label="Marital status"
-                  value={profile.preferredMaritalStatus}
+                  value={profile.partnerMaritalStatus}
                 />
               </div>
             </section>
@@ -713,7 +690,7 @@ export default function ProfilePreviewPage() {
 
           {/* SIDEBAR */}
           <aside className={styles.sidebar}>
-            {/* VERIFICATION */}
+            {/* PROFILE COMPLETION */}
             <div className={styles.sideCard}>
               <div className={styles.sideCardHeader}>
                 <span className={styles.sideIcon}>
@@ -721,39 +698,15 @@ export default function ProfilePreviewPage() {
                 </span>
 
                 <div>
-                  <strong>Trust & verification</strong>
+                  <strong>Profile completion</strong>
 
                   <span>
-                    Visible profile signals
+                    Your profile status
                   </span>
                 </div>
               </div>
 
               <div className={styles.verificationList}>
-                <VerificationRow
-                  label="Email"
-                  value={
-                    profile.isEmailVerified
-                      ? "Verified"
-                      : "Not verified"
-                  }
-                  verified={
-                    profile.isEmailVerified
-                  }
-                />
-
-                <VerificationRow
-                  label="Phone"
-                  value={
-                    profile.isMobileVerified
-                      ? "Verified"
-                      : "Not verified"
-                  }
-                  verified={
-                    profile.isMobileVerified
-                  }
-                />
-
                 <VerificationRow
                   label="Profile"
                   value={
@@ -761,17 +714,15 @@ export default function ProfilePreviewPage() {
                       ? "Complete"
                       : "Incomplete"
                   }
-                  verified={
-                    profile.isProfileComplete
-                  }
+                  verified={profile.isProfileComplete}
                 />
               </div>
 
               <Link
-                href="/settings"
+                href="/edit"
                 className={styles.sideLink}
               >
-                Manage verification
+                Update profile
               </Link>
             </div>
 
@@ -786,7 +737,7 @@ export default function ProfilePreviewPage() {
                   <strong>Profile visibility</strong>
 
                   <span>
-                    Control what others can see
+                    Your account status
                   </span>
                 </div>
               </div>
@@ -796,12 +747,15 @@ export default function ProfilePreviewPage() {
 
                 <div>
                   <strong>
-                    Profile is visible
+                    {isProfileVisible
+                      ? "Profile is active"
+                      : "Profile is inactive"}
                   </strong>
 
                   <span>
-                    Your public profile can appear in
-                    discovery.
+                    {isProfileVisible
+                      ? "Your profile is active on EverMilan."
+                      : "Your profile is currently inactive."}
                   </span>
                 </div>
               </div>

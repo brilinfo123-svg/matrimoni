@@ -9,6 +9,7 @@ import {
   FiBell,
   FiCheckCircle,
   FiEyeOff,
+  FiLogOut,
   FiMessageCircle,
   FiShield,
   FiTrash2,
@@ -30,7 +31,7 @@ type ApiResponse = {
 
 export default function SettingsPage() {
   const router = useRouter();
-
+  const [loggingOut, setLoggingOut] = useState(false);
   const [profile, setProfile] = useState<ProfileSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
@@ -38,6 +39,51 @@ export default function SettingsPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
+  const handleLogout = async () => {
+    if (loggingOut) return;
+  
+    const result = await Swal.fire({
+      title: "Logout?",
+      text: "Are you sure you want to logout from EverMilan?",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "Yes, Logout",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#7e2648",
+      cancelButtonColor: "#777178",
+      reverseButtons: true,
+    });
+  
+    if (!result.isConfirmed) return;
+  
+    setLoggingOut(true);
+  
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+  
+      if (!response.ok) {
+        throw new Error("Logout failed. Please try again.");
+      }
+  
+      window.dispatchEvent(new Event("auth-change"));
+      window.location.assign("/");
+    } catch (error) {
+      await Swal.fire({
+        icon: "error",
+        title: "Logout Failed",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong.",
+        confirmButtonColor: "#7e2648",
+      });
+    } finally {
+      setLoggingOut(false);
+    }
+  };
   const loadSettings = useCallback(async () => {
     try {
       setLoading(true);
@@ -428,12 +474,7 @@ if (!finalConfirmation.isConfirmed) return;
           </div>
 
           <div>
-            <span className={styles.eyebrow}>Account preferences</span>
             <h1>Settings & Privacy</h1>
-            <p>
-              Manage your message notifications, mobile number privacy, and
-              account status.
-            </p>
           </div>
         </header>
 
@@ -503,8 +544,7 @@ if (!finalConfirmation.isConfirmed) return;
                 <h2>Mobile Number Privacy</h2>
                 <p>
                   Hide your mobile number from other members where your
-                  profile displays contact information. This setting does not
-                  replace privacy checks in your profile API.
+                  profile displays.
                 </p>
 
                 <span
@@ -534,19 +574,9 @@ if (!finalConfirmation.isConfirmed) return;
 
             {/* Account management */}
             <section className={styles.accountSection}>
-              <div className={styles.accountSectionHeader}>
-                <div>
-                  <span className={styles.eyebrow}>Account management</span>
-                  <h2>Manage Your Account</h2>
-                  <p>
-                    Temporarily hide your profile or permanently delete your
-                    account.
-                  </p>
-                </div>
-              </div>
 
               
-              <div className={styles.accountAction}>
+              {/* <div className={styles.accountAction}>
                 <div className={styles.settingIcon}>
                   <FiUserX />
                 </div>
@@ -596,7 +626,7 @@ if (!finalConfirmation.isConfirmed) return;
                     {accountActionLoading ? "Please wait…" : "Deactivate Account"}
                   </button>
                 )}
-              </div>
+              </div> */}
 
 
               <div className={styles.accountDivider} />
@@ -624,40 +654,29 @@ if (!finalConfirmation.isConfirmed) return;
                   {accountActionLoading ? "Please wait…" : "Delete Account"}
                 </button>
               </div>
-            </section>
+              <div className={styles.logoutSection}>
+                <div className={styles.logoutInfo}>
+                  <div className={styles.logoutIcon}>
+                    <FiLogOut />
+                  </div>
 
-            {/* Benefits */}
-            <section className={styles.benefits}>
-              <div className={styles.benefitCard}>
-                <div className={styles.benefitIcon}>
-                  <FiBell />
+                  <div>
+                    <h3>Logout from EverMilan</h3>
+                  </div>
                 </div>
-                <div>
-                  <h3>Instant Alerts</h3>
-                  <p>Know when you receive a new message.</p>
-                </div>
-              </div>
 
-              <div className={styles.benefitCard}>
-                <div className={styles.benefitIcon}>
-                  <FiCheckCircle />
-                </div>
-                <div>
-                  <h3>Stay Connected</h3>
-                  <p>Keep up with important conversations and replies.</p>
-                </div>
-              </div>
-
-              <div className={styles.benefitCard}>
-                <div className={styles.benefitIcon}>
-                  <FiShield />
-                </div>
-                <div>
-                  <h3>Privacy Matters</h3>
-                  <p>Control your mobile visibility and account status.</p>
-                </div>
+                <button
+                  type="button"
+                  className={styles.logoutButton}
+                  onClick={() => void handleLogout()}
+                  disabled={loggingOut || accountActionLoading || savingPrivacy}
+                >
+                  <FiLogOut />
+                  {loggingOut ? "Logging out..." : "Logout"}
+                </button>
               </div>
             </section>
+
 
             <div className={styles.infoBox}>
               <FiShield />
