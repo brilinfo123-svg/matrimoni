@@ -1,3 +1,4 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 
@@ -5,7 +6,7 @@ import { connectDB } from "@/lib/mongodb";
 import { getContactUserId } from "@/lib/contact-auth";
 import User from "@/models/User";
 
-const FREE_LIMIT = 5;
+const FREE_LIMIT = 2;
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (profileId === userId) {
+    if (profileId === userId.toString()) {
       return NextResponse.json(
         {
           success: false,
@@ -77,6 +78,7 @@ export async function POST(request: NextRequest) {
           { premiumUntil: { $gt: now } },
           { freeContactUnlocksUsed: { $lt: FREE_LIMIT } },
           { freeContactUnlocksUsed: { $exists: false } },
+          { freeContactUnlocksUsed: null },
           { contactCredits: { $gt: 0 } },
         ],
       },
@@ -221,8 +223,7 @@ export async function POST(request: NextRequest) {
           {
             success: false,
             code: "NO_CONTACT_CREDITS",
-            message:
-              "No contact credits remaining. Please upgrade.",
+            message: "You have used your 2 free contact unlocks. Become a Premium member to unlock unlimited contacts.",
           },
           { status: 402 }
         );

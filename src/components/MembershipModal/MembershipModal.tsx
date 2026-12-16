@@ -1,0 +1,129 @@
+
+"use client";
+
+import Image from "next/image";
+import { FiCheck, FiShield, FiX } from "react-icons/fi";
+
+import styles from "./membershipModal.module.scss";
+
+type MembershipModalProps = {
+  isOpen: boolean;
+  gender: string;
+  loading?: boolean;
+  onClose: () => void;
+};
+
+export default function MembershipModal({
+  isOpen,
+  gender,
+  loading = false,
+  onClose,
+}: MembershipModalProps) {
+  if (!isOpen) return null;
+
+  return (
+    <div className={styles.membershipModalContainer}>
+        <div className={styles.membershipOverlay} onClick={() => {if (!loading) onClose();}}>
+      <div
+        className={styles.membershipModal}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="membershipTitle"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          className={styles.membershipClose}
+          onClick={onClose}
+          disabled={loading}
+          aria-label="Close membership"
+        >
+          <FiX />
+        </button>
+
+        {/* OPPOSITE GENDER IMAGES */}
+        <div className={styles.membershipGenderImages}>
+            {["male", "man"].includes(gender?.toLowerCase().trim()) ? (
+                <img
+                src="/public/images/girlsGroup.jpg"
+                alt="Indian women profiles"
+                width={230}
+                height={230}
+                />
+            ) : ["female", "woman"].includes(gender?.toLowerCase().trim()) ? (
+                <img
+                src="/public/images/Boys_Group.jpg"
+                alt="Indian men profiles"
+                width={230}
+                height={230}
+                />
+            ) : (
+                <p>Gender not detected: {gender || "empty"}</p>
+            )}
+            </div>
+
+        {/* MEMBERSHIP HEADER */}
+        <div className={styles.membershipHeader}>
+          <h2 className={styles.MainTitle} id="membershipTitle">
+            Become <span>Premium</span> Member
+          </h2>
+        </div>
+
+        {/* PREMIUM PLAN */}
+        <div className={styles.membershipPremiumCard}>
+          <div className={styles.membershipPrice}>
+            <strong>₹250</strong>
+            <span>Per Month</span>
+          </div>
+
+          <div className={styles.membershipDivider} />
+
+          <ul className={styles.membershipBenefits}>
+            <li>
+              <FiCheck />
+              <span>Unlimited contact unlocks</span>
+            </li>
+
+            <li>
+              <FiCheck />
+              <span>
+                View mobile numbers of available profiles
+              </span>
+            </li>
+
+            <li>
+              <FiCheck />
+              <span>30 days of Premium access</span>
+            </li>
+
+            <li>
+              <FiCheck />
+              <span>
+                Secure and privacy-controlled access
+              </span>
+            </li>
+          </ul>
+
+          <button
+            type="button"
+            className={styles.membershipBuyButton}
+            disabled
+          >
+            Payment setup coming soon
+          </button>
+
+          <p className={styles.membershipPaymentNote}>
+            Secure payment option will be available soon.
+          </p>
+        </div>
+
+        {/* FOOTER */}
+        <div className={styles.membershipFooter}>
+          <FiShield />
+          <span>Your privacy matters for us.</span>
+        </div>
+      </div>
+    </div>
+    </div>
+  );
+}

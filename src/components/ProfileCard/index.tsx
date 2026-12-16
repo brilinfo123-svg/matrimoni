@@ -76,29 +76,41 @@ const fallbackImage =
 
   const cleanMobile = contactNumber.replace(/\D/g, "");
 
+
   const handleContactClick = async () => {
     if (!canShowMobile || unlocking) return;
-
-    setUnlocking(true);
-
+  
+    // Already unlocked: skip loader
+    const alreadyUnlocked = contactUnlocked;
+  
+    if (!alreadyUnlocked) {
+      setUnlocking(true);
+    }
+  
     try {
       const mobile = await onUnlockContact(profile);
-
+  
       if (!mobile) return;
-
+  
       setContactNumber(mobile);
       setShowContactDialog(true);
+  
     } catch (error) {
       console.error("CONTACT_UNLOCK_ERROR:", error);
+  
       alert(
         error instanceof Error
           ? error.message
           : "Unable to unlock contact. Please try again."
       );
+  
     } finally {
-      setUnlocking(false);
+      if (!alreadyUnlocked) {
+        setUnlocking(false);
+      }
     }
   };
+  
 
   const handleCopyNumber = async () => {
     try {
@@ -134,16 +146,16 @@ const fallbackImage =
         >
           <div className={styles.profileImage}>
           <img
-  src={profileImageSrc}
-  alt={`${profile.name} profile`}
-  loading="lazy"
-  className={
-    profile.photo && !imageError
-      ? styles.profilePhoto
-      : styles.placeholderPhoto
-  }
-  onError={() => setImageError(true)}
-/>
+                src={profileImageSrc}
+                alt={`${profile.name} profile`}
+                loading="lazy"
+                className={
+                  profile.photo && !imageError
+                    ? styles.profilePhoto
+                    : styles.placeholderPhoto
+                }
+                onError={() => setImageError(true)}
+              />
 
             <div className={styles.compatibility}>
               <FiStar aria-hidden="true" />
@@ -212,19 +224,54 @@ const fallbackImage =
             </button>
 
             {canShowMobile && (
-  <button
-    type="button"
-    className={styles.callButton}
-    onClick={handleContactClick}
-    disabled={unlocking}
-    aria-label={`View contact details for ${profile.name}`}
-  >
-    <FiPhone aria-hidden="true" />
-  </button>
-)}
+              <>
+                {/* Call button */}
+                <button
+                  type="button"
+                  className={styles.callButton}
+                  onClick={handleContactClick}
+                  disabled={unlocking}
+                  aria-label={`Unlock contact of ${profile.name}`}
+                  title="Unlock contact"
+                >
+                  <FiPhone aria-hidden="true" />
+                </button>
+
+                {/* WhatsApp button */}
+                <button
+                  type="button"
+                  className={styles.whatsappButton}
+                  onClick={handleContactClick}
+                  disabled={unlocking}
+                  aria-label={`Unlock WhatsApp of ${profile.name}`}
+                  title="Unlock WhatsApp"
+                >
+                  <Image
+                    src="/public/images/logo/whatsapp.png"
+                    alt="WhatsApp"
+                    width={25}
+                    height={25}
+                  />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </article>
+
+      {unlocking && (
+        <div className={styles.profileContactLoaderOverlay}>
+          <div className={styles.profileContactLoader}>
+            <div className={styles.profileContactSpinner} />
+
+            <h3>Unlocking contact...</h3>
+
+            <p>
+              Please wait while we securely retrieve the contact details.
+            </p>
+          </div>
+        </div>
+      )}
 
       {showContactDialog && (
         <div

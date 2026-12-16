@@ -1,0 +1,291 @@
+
+.membershipModalContainer{
+    position: relative;
+  }
+.membershipOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(35, 20, 28, 0.68);
+    backdrop-filter: blur(7px);
+    overflow-y: auto;
+}
+  .membershipModal {
+    position: relative;
+    width: 100%;
+    max-width: 470px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    padding: 30px;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 24px 80px rgba(30, 10, 20, 0.25);
+    animation: membershipAppear 0.25s ease;
+  }
+  
+  @keyframes membershipAppear {
+    from {
+      opacity: 0;
+      transform: translateY(15px) scale(0.98);
+    }
+  
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  
+  .membershipClose {
+    position: absolute;
+    top: 17px;
+    right: 17px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #efe2e7;
+    border-radius: 50%;
+    background: #fff;
+    color: #82737b;
+    font-size: 18px;
+    cursor: pointer;
+    transition: 0.2s ease;
+  
+    &:hover {
+      background: #faf1f4;
+      color: #7e2648;
+    }
+  }
+  
+  .membershipHeader {
+    text-align: center;
+    padding: 8px 10px 22px;
+  
+    .membershipIcon {
+      display: grid;
+      place-items: center;
+      margin: 0 auto 13px;
+    }
+  
+    .membershipEyebrow {
+      display: block;
+      margin-bottom: 9px;
+      color: #a34a68;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+  
+    h2 {
+      margin: 0;
+      color: #2b2327;
+      font-size: 25px;
+      line-height: 1.3;
+      font-weight: 600;
+    }
+  
+    p {
+      max-width: 340px;
+      margin: 9px auto 0;
+      color: #82737b;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  }
+  
+  .membershipGenderImages {
+    margin: 0;
+  
+    img {
+      display: block;
+      margin: 0 auto;
+      width: 150px;
+      height: 150px;
+      max-width: 100%;
+      object-fit: contain;
+      @media screen and (max-width: 767px) {
+        width: 230px;
+        height: 230px;
+      }
+    }
+  }
+  
+  .membershipPremiumCard {
+    position: relative;
+    padding: 23px 21px 19px;
+    overflow: hidden;
+    border: 1.5px solid #d9a6b8;
+    border-radius: 19px;
+    background: linear-gradient(
+      145deg,
+      #fff9fb 0%,
+      #fff 52%,
+      #fdf3f6 100%
+    );
+    box-shadow: 0 8px 25px rgba(126, 38, 72, 0.08);
+  }
+  
+  .MainTitle {
+    span {
+      color: brown;
+      font-weight: 800;
+    }
+  }
+  
+  .membershipPrice {
+    align-items: baseline;
+    gap: 7px;
+    margin-top: 15px;
+    text-align: center;
+  
+    strong {
+      color: black;
+      font-size: 55px;
+      line-height: 1;
+      font-weight: 600;
+      letter-spacing: -1.5px;
+      display: block;
+    }
+  
+    span {
+      color: #313030;
+      font-size: 16px;
+      font-weight: 600;
+    }
+  }
+  
+  .membershipDivider {
+    height: 1px;
+    margin: 19px 0;
+    background: #f0dfe6;
+  }
+  
+  .membershipBenefits {
+    display: grid;
+    gap: 13px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #51434a;
+      font-size: 13px;
+      line-height: 1.5;
+  
+      svg {
+        flex-shrink: 0;
+        margin-top: 1px;
+        color: #a34565;
+        font-size: 16px;
+        stroke-width: 2.5;
+      }
+    }
+  }
+  
+  .membershipBuyButton {
+    width: 100%;
+    min-height: 49px;
+    margin-top: 23px;
+    border: none;
+    border-radius: 12px;
+    background: #7e2648;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+  
+  .membershipPaymentNote {
+    margin: 10px 0 0;
+    color: #9a858e;
+    font-size: 10px;
+    text-align: center;
+  }
+  
+  .membershipFooter {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
+    color: #8a7b82;
+    font-size: 10px;
+    line-height: 1.5;
+    text-align: center;
+  
+    svg {
+      flex-shrink: 0;
+      margin-top: 1px;
+      color: #a34a68;
+      font-size: 14px;
+    }
+  }
+  
+  /* MOBILE */
+  
+  @media (max-width: 520px) {
+    .membershipOverlay {
+      align-items: self-end;
+      padding: 0;
+    }
+  
+    .membershipModal {
+      border-radius: 0;
+      max-height: 94vh;
+      padding: 24px 17px 20px;
+      height: 100%;
+      max-height: 100vh;
+    }
+  
+    .membershipHeader {
+      padding: 5px 5px 18px;
+  
+      h2 {
+        font-size: 22px;
+      }
+  
+      p {
+        font-size: 12px;
+      }
+    }
+  
+    .membershipPremiumCard {
+      padding: 19px 16px 16px;
+    }
+  
+    .membershipPrice strong {
+      font-size: 55px;
+      display: block;
+    }
+  
+    .membershipPrice {
+      display: block;
+      text-align: center;
+    }
+  }
+  
+  @media screen and (max-width: 374px) {
+    .membershipHeader {
+      h2 {
+        font-size: 18px;
+      }
+    }
+  
+    .membershipPrice strong {
+      font-size: 40px;
+    }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .membershipModal {
+      animation: none;
+    }
+  }  

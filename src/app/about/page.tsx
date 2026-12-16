@@ -253,7 +253,7 @@ export default function AboutPage() {
             at a pace that feels right for you.
           </p>
 
-          <Link href="/safety-tips" className={styles.textLink}>
+          <Link href="/safety" className={styles.textLink}>
             Explore Safety Tips
             <FiArrowLeft className={styles.linkArrow} />
           </Link>

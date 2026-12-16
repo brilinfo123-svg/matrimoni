@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import MembershipModal from "@/components/MembershipModal/MembershipModal";
 import { useFavorites } from "@/components/FavoritesProvider/FavoritesProvider";
+import Image from "next/image";
 
 import {
   FiCheck,
@@ -123,7 +125,7 @@ export default function MatchesPage() {
   const [profiles, setProfiles] = useState<MatchProfile[]>(
     () => matchesCache ?? [],
   );
-
+  const [currentUserGender, setCurrentUserGender] = useState("");
   const [activeTab, setActiveTab] = useState<Tab>("all");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("compatibility");
@@ -156,6 +158,36 @@ export default function MatchesPage() {
   /*
    * Load matches
    */
+
+  useEffect(() => {
+    let active = true;
+  
+    async function loadCurrentUser() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          credentials: "include",
+          cache: "no-store",
+        });
+  
+        const data = await response.json();
+  
+        if (active && response.ok && data.success) {
+          setCurrentUserGender(
+            String(data.user?.gender || "").toLowerCase()
+          );
+        }
+      } catch (error) {
+        console.error("CURRENT_USER_ERROR:", error);
+      }
+    }
+  
+    void loadCurrentUser();
+  
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     let mounted = true;
 
@@ -507,17 +539,17 @@ export default function MatchesPage() {
         {/* Header */}
         <section className={styles.pageHeader}>
           <div>
-            <span className={styles.eyebrow}>
+            {/* <span className={styles.eyebrow}>
               <FiHeart aria-hidden="true" />
               Matches made for you
-            </span>
+            </span> */}
 
             <h1>Matches made for you</h1>
 
-            <p>
+            {/* <p>
               Discover profiles that align with your preferences
               and what you&apos;re looking for.
-            </p>
+            </p> */}
           </div>
         </section>
 
@@ -582,7 +614,7 @@ export default function MatchesPage() {
         </div>
 
         {/* Info */}
-        <div className={styles.matchInfo}>
+        {/* <div className={styles.matchInfo}>
           <div className={styles.matchInfoIcon}>
             <FiShield aria-hidden="true" />
           </div>
@@ -598,10 +630,10 @@ export default function MatchesPage() {
               of who you connect with.
             </p>
           </div>
-        </div>
+        </div> */}
 
         {/* Contact balance */}
-        {contactBalance && (
+        {/* {contactBalance && (
           <div className={styles.contactBalanceBar}>
             <div>
               <FiUnlock aria-hidden="true" />
@@ -616,7 +648,7 @@ export default function MatchesPage() {
               View plans
             </Link>
           </div>
-        )}
+        )} */}
 
         {contactError && (
           <div className={styles.contactError}>
@@ -813,7 +845,12 @@ export default function MatchesPage() {
                           aria-label={`Unlock WhatsApp of ${profile.name}`}
                           title={`Unlock WhatsApp of ${profile.name}`}
                         >
-                          <FiMessageCircle aria-hidden="true" />
+                          <Image
+                                        src="/public/images/logo/whatsapp.png"
+                                        alt="Indian men profiles"
+                                        width={60}
+                                        height={60}
+                                      />
                         </button>
                       </div>
                     </div>
@@ -934,74 +971,13 @@ export default function MatchesPage() {
         </div>
       )}
 
-      {/* Plans dialog */}
-      {plansDialog && (
-        <div
-          className={styles.contactOverlay}
-          onClick={() => setPlansDialog(false)}
-        >
-          <section
-            className={styles.contactDialog}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="plans-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className={styles.dialogClose}
-              onClick={() => setPlansDialog(false)}
-              aria-label="Close dialog"
-            >
-              <FiX />
-            </button>
-
-            <div className={styles.contactPlanIcon}>
-              <FiUnlock />
-            </div>
-
-            <span className={styles.contactEyebrow}>
-              CONTACT LIMIT REACHED
-            </span>
-
-            <h2 id="plans-dialog-title">
-              Continue connecting
-            </h2>
-
-            <p>
-              You have used your available contact unlocks.
-              Choose a plan to unlock more profiles.
-            </p>
-
-            <div className={styles.planOptions}>
-              <div>
-                <strong>Contact Pack · ₹50</strong>
-                <span>Get 20 additional contact unlocks.</span>
-              </div>
-
-              <div>
-                <strong>Monthly Premium · ₹100</strong>
-                <span>Unlimited contact unlocks for 30 days.</span>
-              </div>
-            </div>
-
-            <Link
-              href="/contact-plans"
-              className={styles.dialogPrimaryButton}
-            >
-              View Contact Plans
-            </Link>
-
-            <button
-              type="button"
-              className={styles.dialogSecondaryButton}
-              onClick={() => setPlansDialog(false)}
-            >
-              Maybe later
-            </button>
-          </section>
-        </div>
-      )}
+      {/* EVERMILAN MEMBERSHIP MODAL */}
+      <MembershipModal
+        isOpen={plansDialog}
+        gender={currentUserGender}
+        loading={false}
+        onClose={() => setPlansDialog(false)}
+      />
     </main>
   );
 }

@@ -1,9 +1,11 @@
+
 import { NextResponse } from "next/server";
+
 import { connectDB } from "@/lib/mongodb";
 import { getContactUserId } from "@/lib/contact-auth";
 import User from "@/models/User";
 
-const FREE_LIMIT = 5;
+const FREE_LIMIT = 2;
 
 export async function GET() {
   try {
@@ -30,24 +32,37 @@ export async function GET() {
     }
 
     const now = new Date();
+
     const premiumActive =
-      !!user.premiumUntil && new Date(user.premiumUntil) > now;
+      !!user.premiumUntil &&
+      new Date(user.premiumUntil) > now;
 
     const freeUsed = user.freeContactUnlocksUsed || 0;
-    const freeRemaining = Math.max(0, FREE_LIMIT - freeUsed);
+
+    const freeRemaining = Math.max(
+      0,
+      FREE_LIMIT - freeUsed
+    );
+
+    const contactCredits = user.contactCredits || 0;
 
     return NextResponse.json({
       success: true,
+
       balance: {
         freeTotal: FREE_LIMIT,
         freeUsed,
         freeRemaining,
-        contactCredits: user.contactCredits || 0,
+
+        contactCredits,
+
         premiumActive,
         premiumUntil: user.premiumUntil || null,
+
         totalAvailable: premiumActive
           ? "unlimited"
-          : freeRemaining + (user.contactCredits || 0),
+          : freeRemaining + contactCredits,
+
         unlockedCount: user.unlockedProfiles?.length || 0,
       },
     });
@@ -55,7 +70,10 @@ export async function GET() {
     console.error("CONTACT_BALANCE_ERROR:", error);
 
     return NextResponse.json(
-      { success: false, message: "Unable to load contact balance." },
+      {
+        success: false,
+        message: "Unable to load contact balance.",
+      },
       { status: 500 }
     );
   }

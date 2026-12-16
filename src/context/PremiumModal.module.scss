@@ -1,0 +1,214 @@
+
+.premiumModalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(25, 13, 19, 0.68);
+    backdrop-filter: blur(7px);
+    animation: premiumFadeIn 0.2s ease;
+  }
+  
+  .premiumModal {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 34px 30px 26px;
+    border: 1px solid #f0dce4;
+    border-radius: 25px;
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 25px 80px rgba(30, 10, 20, 0.25);
+    animation: premiumSlideUp 0.25s ease;
+  }
+  
+  .premiumModalClose {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: #f8edf1;
+    color: #7e2648;
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+    transition: 0.2s;
+  
+    &:hover {
+      background: #7e2648;
+      color: #fff;
+    }
+  }
+  
+  .premiumModalIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 15px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #7e2648, #be5b77);
+    font-size: 32px;
+    box-shadow: 0 8px 22px rgba(126, 38, 72, 0.22);
+  }
+  
+  .premiumModalBadge {
+    display: inline-block;
+    padding: 7px 13px;
+    border-radius: 30px;
+    background: #f8edf1;
+    color: #9b3c5c;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+  }
+  
+  .premiumModal h2 {
+    margin: 15px 0 9px;
+    color: #2b2327;
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
+  }
+  
+  .premiumModalDescription {
+    max-width: 340px;
+    margin: 0 auto;
+    color: #82737b;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  
+  .premiumModalPrice {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 3px;
+    margin: 23px 0;
+    color: #7e2648;
+  }
+  
+  .premiumCurrency {
+    font-size: 24px;
+    font-weight: 700;
+  }
+  
+  .premiumModalPrice strong {
+    font-size: 48px;
+    font-weight: 900;
+    letter-spacing: -2px;
+  }
+  
+  .premiumDuration {
+    color: #82737b;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  
+  .premiumModalFeatures {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding: 19px;
+    border: 1px solid #f1e3e8;
+    border-radius: 16px;
+    background: #fdf9fb;
+    text-align: left;
+  
+    div {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: #51434a;
+      font-size: 13px;
+      font-weight: 600;
+    }
+  }
+  
+  .premiumCheck {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: #f4e3e9;
+    color: #7e2648;
+    font-size: 13px;
+    font-weight: 900;
+  }
+  
+  .premiumModalButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    margin-top: 22px;
+    padding: 15px 18px;
+    border: none;
+    border-radius: 13px;
+    background: linear-gradient(100deg, #7e2648, #be5b77);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(126, 38, 72, 0.2);
+    transition: transform 0.2s, box-shadow 0.2s;
+  
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 25px rgba(126, 38, 72, 0.28);
+    }
+  }
+  
+  .premiumModalNote {
+    margin: 14px 0 0;
+    color: #9a8b92;
+    font-size: 11px;
+  }
+  
+  @keyframes premiumFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  @keyframes premiumSlideUp {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  
+  @media (max-width: 480px) {
+    .premiumModal {
+      padding: 30px 20px 23px;
+      border-radius: 21px;
+    }
+  
+    .premiumModal h2 {
+      font-size: 22px;
+    }
+  
+    .premiumModalPrice strong {
+      font-size: 43px;
+    }
+  
+    .premiumModalFeatures {
+      padding: 16px;
+    }
+  }  

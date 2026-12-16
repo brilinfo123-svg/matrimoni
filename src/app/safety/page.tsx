@@ -276,61 +276,6 @@ export default function SafetyPage() {
         </div>
       </section>
 
-      <section className={styles.protectionSection}>
-        <div className="container">
-          <div className={styles.protectionGrid}>
-            <div className={styles.protectionVisual}>
-              <div className={styles.protectionCircle}>
-                <div className={styles.protectionIcon}>
-                  <FiShield aria-hidden="true" />
-                </div>
-              </div>
-
-              <div className={styles.protectionBadge}>
-                <FiCheck aria-hidden="true" />
-                <span>In your control</span>
-              </div>
-            </div>
-
-            <div className={styles.protectionContent}>
-              <div className={styles.eyebrow}>
-                <span className={styles.eyebrowIcon}>
-                  <FiShield aria-hidden="true" />
-                </span>
-                <span>Protect your experience</span>
-              </div>
-
-              <h2>
-                Use the tools available
-                <span> when you need them.</span>
-              </h2>
-
-              <p>
-                You should always feel comfortable deciding who can
-                interact with you. Use privacy, blocking, and
-                reporting controls whenever something does not feel
-                right.
-              </p>
-
-              <div className={styles.protectionList}>
-                {protectionSteps.map((step) => (
-                  <div
-                    key={step}
-                    className={styles.protectionItem}
-                  >
-                    <span className={styles.checkIcon}>
-                      <FiCheck aria-hidden="true" />
-                    </span>
-
-                    <span>{step}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section className={styles.reportSection}>
         <div className="container">
           <div className={styles.reportPanel}>

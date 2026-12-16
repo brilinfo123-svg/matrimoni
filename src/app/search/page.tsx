@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import MembershipModal from "@/components/MembershipModal/MembershipModal";
 
 import {
   FiCheck,
@@ -9,7 +10,6 @@ import {
   FiFilter,
   FiSearch,
   FiShield,
-  FiLoader,
   FiSliders,
   FiX,
 } from "react-icons/fi";
@@ -177,7 +177,7 @@ export default function SearchPage() {
   // --------------------------------------------------
   // PROFILES
   // --------------------------------------------------
-
+  const [currentUserGender, setCurrentUserGender] = useState("");
   const [profiles, setProfiles] = useState<SearchProfile[]>(
     () => profilesCache ?? [],
   );
@@ -206,8 +206,6 @@ export default function SearchPage() {
   const [maritalStatus, setMaritalStatus] = useState("Any status");
 
   const [sort, setSort] = useState("Newest");
-
-  const [showUnlockLoader, setShowUnlockLoader] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -255,6 +253,33 @@ export default function SearchPage() {
   // LOAD CONTACT BALANCE + UNLOCKED PROFILES
   // --------------------------------------------------
 
+  useEffect(() => {
+    let active = true;
+  
+    async function loadCurrentUser() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          cache: "no-store",
+        });
+  
+        const data = await response.json();
+  
+        if (active && response.ok && data.success) {
+          setCurrentUserGender(
+            data.user?.gender?.toLowerCase() || ""
+          );
+        }
+      } catch (error) {
+        console.error("CURRENT_USER_ERROR:", error);
+      }
+    }
+  
+    void loadCurrentUser();
+  
+    return () => {
+      active = false;
+    };
+  }, []);
   const loadContactData = async () => {
     try {
       setContactLoading(true);
@@ -377,9 +402,37 @@ export default function SearchPage() {
   const handleUnlockContact = async (
     profile: Profile,
   ): Promise<string | null> => {
-    let loaderStartTime = 0;
-
     try {
+      // Already unlocked: return mobile immediately
+      if (unlockedContacts.includes(profile.id)) {
+        const mobile = (profile as any).mobile;
+  
+        if (mobile) {
+          return String(mobile);
+        }
+  
+        // Fallback only if mobile is not present in profile data
+        const response = await fetch("/api/contacts/unlocked", {
+          cache: "no-store",
+        });
+  
+        const data = await response.json();
+  
+        const unlockedProfile = Array.isArray(data.profiles)
+          ? data.profiles.find(
+              (item: Profile) => item.id === profile.id
+            )
+          : null;
+  
+        if (unlockedProfile?.mobile) {
+          return String(unlockedProfile.mobile);
+        }
+  
+        alert("Contact number is not available.");
+        return null;
+      }
+  
+      // New contact unlock
       const response = await fetch("/api/contacts/unlock", {
         method: "POST",
         headers: {
@@ -389,59 +442,45 @@ export default function SearchPage() {
           profileId: profile.id,
         }),
       });
-
+  
       const data = await response.json();
-
+  
       if (response.status === 402) {
         await loadContactData();
         setShowContactPlans(true);
         return null;
       }
-
+  
       if (!response.ok || !data.success) {
         if (response.status === 401) {
           alert("Please login to unlock contact details.");
         } else {
           alert(data.message || "Unable to unlock contact details.");
         }
-
         return null;
       }
-
+  
       const mobile = data.profile?.mobile;
-
+  
       if (!mobile) {
-        alert("Contact number is not available for this profile.");
+        alert("Contact number is not available.");
         return null;
       }
-
-      loaderStartTime = Date.now();
-      setShowUnlockLoader(true);
-
+  
       setUnlockedContacts((current) =>
         current.includes(profile.id)
           ? current
-          : [...current, profile.id],
+          : [...current, profile.id]
       );
-
+  
       await loadContactData();
-
+  
       return String(mobile);
+  
     } catch (error) {
       console.error("UNLOCK_CONTACT_ERROR:", error);
       alert("Something went wrong while unlocking this contact.");
       return null;
-    } finally {
-      if (loaderStartTime > 0) {
-        const elapsed = Date.now() - loaderStartTime;
-        const remainingTime = Math.max(0, 2000 - elapsed);
-
-        await new Promise<void>((resolve) => {
-          window.setTimeout(resolve, remainingTime);
-        });
-
-        setShowUnlockLoader(false);
-      }
     }
   };
 
@@ -1122,13 +1161,13 @@ export default function SearchPage() {
                 </div>
 
                 <div className={styles.loadMore}>
-                  <button type="button" disabled>
+                  {/* <button type="button" disabled>
                     All profiles loaded
-                  </button>
+                  </button> */}
 
                   <span>
-                    Showing {filteredProfiles.length} of{" "}
-                    {profiles.length} profiles
+                    
+                    All profiles loaded {filteredProfiles.length}
                   </span>
                 </div>
               </>
@@ -1156,123 +1195,13 @@ export default function SearchPage() {
           </main>
         </div>
       </div>
-
-      {/* CONTACT UNLOCK LOADING MODAL */}
-      {showUnlockLoader && (
-        <div className={styles.unlockModalOverlay}>
-          <div
-            className={styles.unlockModal}
-            role="status"
-            aria-live="polite"
-          >
-            <div className={styles.unlockLoaderIcon}>
-              <FiLoader className={styles.unlockSpinner} />
-              <span className={styles.unlockLoaderCheck}>
-                <FiCheck />
-              </span>
-            </div>
-
-            <h2>Unlocking Contact</h2>
-
-            <p>
-              Please wait while we securely retrieve the contact details.
-            </p>
-
-            <div className={styles.unlockProgress}>
-              <span />
-            </div>
-
-            <small>Preparing your connection...</small>
-          </div>
-        </div>
-      )}
-
-      {/* CONTACT PLANS MODAL */}
-      {showContactPlans && (
-        <div className={styles.contactModalOverlay}>
-          <div
-            className={styles.contactModal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="contactModalTitle"
-          >
-            <button
-              type="button"
-              className={styles.contactModalClose}
-              onClick={() => setShowContactPlans(false)}
-              aria-label="Close plans"
-              disabled={planLoading}
-            >
-              <FiX />
-            </button>
-
-            <span className={styles.contactModalEyebrow}>
-              EverMilan Membership
-            </span>
-
-            <h2 id="contactModalTitle">
-              Connect with the right people
-            </h2>
-
-            <p>
-              Unlock contact details and take the next step
-              towards a meaningful connection.
-            </p>
-
-            {/* CONTACT PACK */}
-            <div className={styles.contactPlan}>
-              <div>
-                <h3>Contact Pack</h3>
-
-                <strong>₹50</strong>
-
-                <p>20 additional contact unlocks</p>
-              </div>
-
-              <button
-                type="button"
-                onClick={buyContactPackDemo}
-                disabled={planLoading}
-              >
-                {planLoading
-                  ? "Activating..."
-                  : "Get 20 contacts"}
-              </button>
-            </div>
-
-            {/* PREMIUM */}
-            <div
-              className={`${styles.contactPlan} ${styles.premiumPlan}`}
-            >
-              <div>
-                <span className={styles.premiumLabel}>
-                  BEST VALUE
-                </span>
-
-                <h3>Monthly Premium</h3>
-
-                <strong>₹100</strong>
-
-                <p>Unlimited contacts for 30 days</p>
-              </div>
-
-              <button
-                type="button"
-                onClick={buyPremiumDemo}
-                disabled={planLoading}
-              >
-                {planLoading
-                  ? "Activating..."
-                  : "Get Premium"}
-              </button>
-            </div>
-
-            <small className={styles.demoNotice}>
-              Demo mode: No real payment will be charged.
-            </small>
-          </div>
-        </div>
-      )}
+      {/* EVERMILAN MEMBERSHIP MODAL */}
+      <MembershipModal
+        isOpen={showContactPlans}
+        gender={currentUserGender}
+        loading={planLoading}
+        onClose={() => setShowContactPlans(false)}
+      />
     </div>
   );
 }

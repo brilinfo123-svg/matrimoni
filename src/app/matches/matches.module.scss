@@ -56,12 +56,12 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 28px;
-  margin-bottom: 30px;
+  margin-bottom: 15px;
 
   h1 {
     color: var(--text);
-    font-size: clamp(30px, 3.4vw, 44px);
-    font-weight: 800;
+    font-size: clamp(25px, 3.4vw, 25px);
+    font-weight: 600;
     line-height: 1.15;
     letter-spacing: -1.6px;
   }
