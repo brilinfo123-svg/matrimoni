@@ -231,7 +231,6 @@ export async function POST(request: NextRequest) {
 
       finalUser = existingUser;
     }
-
     // Return mobile only after successful authorization.
     return NextResponse.json({
       success: true,

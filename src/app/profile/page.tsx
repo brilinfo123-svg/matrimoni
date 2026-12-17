@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-
+import MembershipModal from "@/components/MembershipModal/MembershipModal";
 import {
   FiArrowRight,
   FiBriefcase,
@@ -362,7 +362,8 @@ export default function ProfilePage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
+  const [plansDialog, setPlansDialog] = useState(false);
+  const [paymentLoading, setPaymentLoading] = useState(false);
   // LOAD PROFILE
   useEffect(() => {
     let cancelled = false;
@@ -712,6 +713,10 @@ export default function ProfilePage() {
     },
   ];
 
+  function handlePremiumPayment(): void {
+    throw new Error("Function not implemented.");
+  }
+
   return (
     <div className={styles.page}>
       <div className={styles.backgroundGlow} />
@@ -982,13 +987,14 @@ export default function ProfilePage() {
                 
               </div>
 
-                <Link
-                  href="/contact-plans"
-                  className={styles.preferenceButton}
-                >
-                  View contact plans
-                  <FiChevronRight aria-hidden="true" />
-                </Link>
+              <button
+                type="button"
+                className={styles.preferenceButton}
+                onClick={() => setPlansDialog(true)}
+              >
+                View contact plans
+                <FiChevronRight aria-hidden="true" />
+              </button>
               </section>
             )}
 
@@ -1131,88 +1137,6 @@ export default function ProfilePage() {
           <aside className={styles.sidebar}>
             {/* VERIFICATION */}
 
-            <section className={styles.sideCard}>
-              <div className={styles.sideIcon}>
-                <FiShield aria-hidden="true" />
-              </div>
-
-              <span className={styles.sideEyebrow}>
-                Profile trust
-              </span>
-
-              <h3>
-                Your verification status
-              </h3>
-
-              <p>
-                Your verification indicators reflect the
-                information saved on your account.
-              </p>
-
-              <div className={styles.verificationList}>
-                {/* EMAIL */}
-
-                <div className={styles.verificationItem}>
-                  <span
-                    className={
-                      profile.isEmailVerified
-                        ? styles.done
-                        : styles.pending
-                    }
-                  >
-                    {profile.isEmailVerified ? (
-                      <FiCheck aria-hidden="true" />
-                    ) : (
-                      <FiShield aria-hidden="true" />
-                    )}
-                  </span>
-
-                  <div>
-                    <strong>Email</strong>
-                    <span>
-                      {profile.isEmailVerified
-                        ? "Verified"
-                        : "Not verified"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* PHONE */}
-
-                <div className={styles.verificationItem}>
-                  <span
-                    className={
-                      profile.isMobileVerified
-                        ? styles.done
-                        : styles.pending
-                    }
-                  >
-                    {profile.isMobileVerified ? (
-                      <FiCheck aria-hidden="true" />
-                    ) : (
-                      <FiShield aria-hidden="true" />
-                    )}
-                  </span>
-
-                  <div>
-                    <strong>Phone</strong>
-                    <span>
-                      {profile.isMobileVerified
-                        ? "Verified"
-                        : "Not verified"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                href="/dashboard/verification"
-                className={styles.sideButton}
-              >
-                Manage verification
-                <FiArrowRight aria-hidden="true" />
-              </Link>
-            </section>
 
             {/* PRIVACY */}
 
@@ -1240,6 +1164,17 @@ export default function ProfilePage() {
           </aside>
         </div>
       </div>
+      <MembershipModal
+        isOpen={plansDialog}
+        gender={profile.gender || ""}
+        loading={paymentLoading}
+        onClose={() => {
+          if (!paymentLoading) {
+            setPlansDialog(false);
+          }
+        }}
+        onBuy={handlePremiumPayment}
+      />
     </div>
   );
 }

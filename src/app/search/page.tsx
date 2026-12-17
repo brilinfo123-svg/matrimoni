@@ -231,6 +231,8 @@ export default function SearchPage() {
   const [unlockedContacts, setUnlockedContacts] = useState<string[]>([]);
 
   const [showContactPlans, setShowContactPlans] = useState(false);
+  const [membershipVisible, setMembershipVisible] = useState(false);
+  const [paymentLoading, setPaymentLoading] = useState(false);
 
   const [contactLoading, setContactLoading] = useState(true);
   const [planLoading, setPlanLoading] = useState(false);
@@ -447,7 +449,7 @@ export default function SearchPage() {
   
       if (response.status === 402) {
         await loadContactData();
-        setShowContactPlans(true);
+        setMembershipVisible(true);
         return null;
       }
   
@@ -829,6 +831,21 @@ export default function SearchPage() {
     setVerifiedOnly(false);
   };
 
+  const handlePremiumPayment = async () => {
+    try {
+      setPaymentLoading(true);
+  
+      // Temporary: existing demo activation
+      await activatePlan("monthly");
+  
+      setMembershipVisible(false);
+    } catch (error) {
+      console.error("PREMIUM_PAYMENT_ERROR:", error);
+      alert("Unable to process membership.");
+    } finally {
+      setPaymentLoading(false);
+    }
+  };
   // --------------------------------------------------
   // UI
   // --------------------------------------------------
@@ -840,7 +857,7 @@ export default function SearchPage() {
 
       <div className="container">
         <header className={styles.pageHeader}>
-          <div>
+          {/* <div>
             <h1>Find meaningful connections</h1>
 
             <p>
@@ -878,7 +895,7 @@ export default function SearchPage() {
                 Get more contacts
               </button>
             </div>
-          </div>
+          </div> */}
         </header>
 
         {/* SEARCH */}
@@ -1197,10 +1214,11 @@ export default function SearchPage() {
       </div>
       {/* EVERMILAN MEMBERSHIP MODAL */}
       <MembershipModal
-        isOpen={showContactPlans}
+        isOpen={membershipVisible}
         gender={currentUserGender}
-        loading={planLoading}
-        onClose={() => setShowContactPlans(false)}
+        loading={paymentLoading}
+        onClose={() => setMembershipVisible(false)}
+        onBuy={handlePremiumPayment}
       />
     </div>
   );

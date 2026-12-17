@@ -111,11 +111,11 @@
     .searchPanel {
     display: flex;
     gap: 12px;
-    padding: 14px;
+    padding: 8px;
     margin-bottom: 25px;
     border: 1px solid #eee6e9;
     border-radius: 18px;
-    background: rgba(255, 255, 255, 0.9);
+    background: #e7e7e7e6;
     box-shadow: 0 12px 35px rgba(43, 31, 37, 0.05);
     @media screen and (max-width: 767px) {
       box-shadow: none;

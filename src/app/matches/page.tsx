@@ -121,6 +121,94 @@ async function getCachedMatches(
   }
 }
 
+type PaytmCheckoutConfig = {
+  root: string;
+  flow: "DEFAULT";
+  data: {
+    orderId: string;
+    token: string;
+    tokenType: "TXN_TOKEN";
+    amount: string;
+  };
+  merchant: {
+    redirect: boolean;
+  };
+};
+
+type PaytmCheckoutInstance = {
+  init: (config: PaytmCheckoutConfig) => Promise<void>;
+  invoke: () => void;
+};
+
+declare global {
+  interface Window {
+    Paytm?: {
+      CheckoutJS?: PaytmCheckoutInstance;
+    };
+  }
+}
+
+function loadPaytmCheckout(
+  mid: string,
+  paymentDomain: string,
+): Promise<PaytmCheckoutInstance> {
+  return new Promise((resolve, reject) => {
+    // Already loaded
+    if (window.Paytm?.CheckoutJS) {
+      resolve(window.Paytm.CheckoutJS);
+      return;
+    }
+
+    const scriptId = "paytm-checkout-js";
+    const existingScript = document.getElementById(
+      scriptId,
+    ) as HTMLScriptElement | null;
+
+    const handleLoad = () => {
+      const checkout = window.Paytm?.CheckoutJS;
+
+      if (checkout) {
+        resolve(checkout);
+      } else {
+        reject(
+          new Error("Paytm CheckoutJS could not be initialized."),
+        );
+      }
+    };
+
+    const handleError = () => {
+      reject(
+        new Error("Unable to load Paytm CheckoutJS."),
+      );
+    };
+
+    if (existingScript) {
+      existingScript.addEventListener("load", handleLoad, {
+        once: true,
+      });
+      existingScript.addEventListener("error", handleError, {
+        once: true,
+      });
+      return;
+    }
+
+    const script = document.createElement("script");
+
+    script.id = scriptId;
+    script.type = "application/javascript";
+    script.async = true;
+
+    const domain = paymentDomain.replace(/\/+$/, "");
+
+    script.src = `${domain}/merchantpgpui/checkoutjs/merchants/${encodeURIComponent(mid)}.js`;
+
+    script.onload = handleLoad;
+    script.onerror = handleError;
+
+    document.body.appendChild(script);
+  });
+}
+
 export default function MatchesPage() {
   const [profiles, setProfiles] = useState<MatchProfile[]>(
     () => matchesCache ?? [],
@@ -129,7 +217,8 @@ export default function MatchesPage() {
   const [activeTab, setActiveTab] = useState<Tab>("all");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("compatibility");
-
+  const [membershipVisible, setMembershipVisible] = useState(false);
+  const [paymentLoading, setPaymentLoading] = useState(false);
   const { isFavorite, toggleFavorite } = useFavorites();
 
   const [loading, setLoading] = useState(
@@ -475,7 +564,71 @@ export default function MatchesPage() {
     }
   };
   
-
+  const handlePremiumPayment = async () => {
+    try {
+      setPaymentLoading(true);
+  
+      // Step 1: Create Paytm transaction on backend
+      const response = await fetch("/api/payment/create", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+      });
+  
+      const data = await response.json();
+  
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to start Paytm payment.",
+        );
+      }
+  
+      if (
+        !data.txnToken ||
+        !data.orderId ||
+        !data.mid ||
+        !data.paymentDomain
+      ) {
+        throw new Error("Paytm transaction details are incomplete.");
+      }
+  
+      // Step 2: Load Paytm CheckoutJS
+      const checkout = await loadPaytmCheckout(
+        data.mid,
+        data.paymentDomain,
+      );
+  
+      // Step 3: Initialize Paytm checkout
+      await checkout.init({
+        root: "",
+        flow: "DEFAULT",
+        data: {
+          orderId: data.orderId,
+          token: data.txnToken,
+          tokenType: "TXN_TOKEN",
+          amount: data.amount,
+        },
+        merchant: {
+          redirect: true,
+        },
+      });
+  
+      // Step 4: Open Paytm checkout
+      checkout.invoke();
+    } catch (error) {
+      console.error("PAYTM_PAYMENT_ERROR:", error);
+  
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to open Paytm payment.",
+      );
+  
+      setPaymentLoading(false);
+    }
+  };
   /*
    * Loading
    */
@@ -846,11 +999,11 @@ export default function MatchesPage() {
                           title={`Unlock WhatsApp of ${profile.name}`}
                         >
                           <Image
-                                        src="/public/images/logo/whatsapp.png"
-                                        alt="Indian men profiles"
-                                        width={60}
-                                        height={60}
-                                      />
+                              src="/public/images/logo/whatsapp.png"
+                              alt="Indian men profiles"
+                              width={60}
+                              height={60}
+                            />
                         </button>
                       </div>
                     </div>
@@ -970,13 +1123,18 @@ export default function MatchesPage() {
           </section>
         </div>
       )}
-
+      
       {/* EVERMILAN MEMBERSHIP MODAL */}
       <MembershipModal
         isOpen={plansDialog}
         gender={currentUserGender}
-        loading={false}
-        onClose={() => setPlansDialog(false)}
+        loading={paymentLoading}
+        onClose={() => {
+          if (!paymentLoading) {
+            setPlansDialog(false);
+          }
+        }}
+        onBuy={handlePremiumPayment}
       />
     </main>
   );

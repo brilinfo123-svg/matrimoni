@@ -127,15 +127,6 @@ export default function ContactPlansPage() {
           <span>Back to Profile</span>
         </Link>
 
-        <header className={styles.header}>
-          <span className={styles.eyebrow}>EVERMILAN MEMBERSHIP</span>
-          <h1>Make meaningful connections</h1>
-          <p>
-            Unlock contact details and take the next step towards finding
-            your perfect match.
-          </p>
-        </header>
-
         {balance && (
           <section className={styles.balanceCard}>
             <div className={styles.balanceContent}>
@@ -143,18 +134,18 @@ export default function ContactPlansPage() {
                 YOUR CONTACT BALANCE
               </span>
 
-              <h2>
+              <h5>
                 {loading ? "Loading..." : availableContacts}
                 <span>
                   {premiumActive ? " contact access" : " contacts available"}
                 </span>
-              </h2>
-
+              </h5>
+{/* 
               <p>
                 {premiumActive
                   ? "Your Premium membership gives you unlimited contact access."
                   : `${balance.freeRemaining} free unlocks and ${balance.contactCredits} contact credits remaining.`}
-              </p>
+              </p> */}
             </div>
 
             <div className={styles.balanceIcon}>
