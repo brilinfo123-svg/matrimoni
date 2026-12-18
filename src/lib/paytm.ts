@@ -43,6 +43,6 @@ export async function verifyPaytmSignature(
     );
   }
 
-console.log("PAYTM MID loaded:", !!process.env.PAYTM_MID);
-console.log("PAYTM WEBSITE:", process.env.PAYTM_WEBSITE);
-console.log("PAYTM ENV:", process.env.PAYTM_ENV);
+// console.log("PAYTM MID loaded:", !!process.env.PAYTM_MID);
+// console.log("PAYTM WEBSITE:", process.env.PAYTM_WEBSITE);
+// console.log("PAYTM ENV:", process.env.PAYTM_ENV);
