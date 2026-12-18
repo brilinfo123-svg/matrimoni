@@ -38,7 +38,7 @@
 ======================================== */
 
 .brandSection {
-  max-width: 420px;
+  max-width: 350px;
 }
 
 .logo {
@@ -119,10 +119,10 @@
 
   margin-top: 24px;
 
-  color: #d7d0d4;
+  color: #aaa0a5;
 
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
 
   text-decoration: none;
 
@@ -186,8 +186,8 @@
 .linkColumn a {
   color: #aaa0a5;
 
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
 
   text-decoration: none;
 
@@ -215,6 +215,7 @@
 
   gap: 20px;
 
+  justify-content: center;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -222,7 +223,7 @@
 .madeWith {
   margin: 0;
 
-  color: #82787e;
+  color: #c7c3c5;
 
   font-size: 12px;
 }

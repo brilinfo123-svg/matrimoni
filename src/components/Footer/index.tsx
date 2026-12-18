@@ -6,6 +6,7 @@ import {
   FiLinkedin,
   FiMail,
   FiTwitter,
+  FiMapPin,
 } from "react-icons/fi";
 
 import styles from "./index.module.scss";
@@ -32,20 +33,20 @@ const footerLinks = {
 
   company: [
     {
-      label: "About Us",
-      href: "/about",
-    },
-    {
-      label: "Contact Us",
-      href: "/contact",
-    },
-    {
       label: "Blog",
       href: "/blogs",
     },
     {
       label: "Safety",
       href: "/safety",
+    },
+    {
+      label: "About Us",
+      href: "/about",
+    },
+    {
+      label: "Contact Us",
+      href: "/contact",
     },
   ],
 
@@ -55,12 +56,12 @@ const footerLinks = {
       href: "/privacy",
     },
     {
-      label: "Terms & Conditions",
-      href: "/terms",
+      label: "Refund Policy",
+      href: "/refund",
     },
     {
-      label: "Refund & Cancellation Policy",
-      href: "/refund",
+      label: "Terms & Conditions",
+      href: "/terms",
     },
     // {
     //   label: "Cookie Policy",
@@ -69,28 +70,28 @@ const footerLinks = {
   ],
 };
 
-const socialLinks = [
-  {
-    label: "Facebook",
-    href: "#",
-    icon: FiFacebook,
-  },
-  {
-    label: "Instagram",
-    href: "#",
-    icon: FiInstagram,
-  },
-  {
-    label: "Twitter",
-    href: "#",
-    icon: FiTwitter,
-  },
-  {
-    label: "LinkedIn",
-    href: "#",
-    icon: FiLinkedin,
-  },
-];
+// const socialLinks = [
+//   {
+//     label: "Facebook",
+//     href: "#",
+//     icon: FiFacebook,
+//   },
+//   {
+//     label: "Instagram",
+//     href: "#",
+//     icon: FiInstagram,
+//   },
+//   {
+//     label: "Twitter",
+//     href: "#",
+//     icon: FiTwitter,
+//   },
+//   {
+//     label: "LinkedIn",
+//     href: "#",
+//     icon: FiLinkedin,
+//   },
+// ];
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -124,10 +125,11 @@ export default function Footer() {
               </span>
             </Link>
 
-            <p className={styles.description}>
-              A modern matrimonial platform designed to help
-              people discover meaningful connections based on
-              compatibility, values, and shared goals.
+            <p className={styles.emailLink}>
+            <span className={styles.emailIcon}>
+                <FiMapPin aria-hidden="true" />
+              </span>
+              Industrial Area, Sector 75 S.A.S. Nagar (Mohali), Punjab – 160071, India
             </p>
 
             {/* Email */}
@@ -193,11 +195,11 @@ export default function Footer() {
         <div className={styles.footerBottom}>
 
           <p className={styles.copyright}>
-            © {currentYear} Matrimonial. All rights reserved.
+            © {currentYear} EverMilan. All rights reserved.
           </p>
 
           {/* Social Media */}
-          <div className={styles.socialLinks}>
+          {/* <div className={styles.socialLinks}>
             {socialLinks.map((social) => {
               const Icon = social.icon;
 
@@ -214,13 +216,7 @@ export default function Footer() {
                 </a>
               );
             })}
-          </div>
-
-          <p className={styles.madeWith}>
-            Made with
-            <FiHeart aria-hidden="true" />
-            for meaningful connections
-          </p>
+          </div> */}
         </div>
       </div>
     </footer>

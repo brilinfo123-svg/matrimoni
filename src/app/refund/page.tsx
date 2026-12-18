@@ -1,13 +1,15 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
   FiArrowLeft,
   FiShield,
-  FiCreditCard,
   FiRefreshCw,
   FiClock,
-  FiCheckCircle,
   FiAlertCircle,
+  FiCheck,
+  FiCreditCard,
+  FiLock,
 } from "react-icons/fi";
 
 import styles from "./refund.module.scss";
@@ -15,8 +17,21 @@ import styles from "./refund.module.scss";
 export const metadata: Metadata = {
   title: "Refund & Cancellation Policy | EverMilan",
   description:
-    "Read EverMilan's refund, cancellation and payment policy for Contact Pack and Monthly Premium memberships.",
+    "Read EverMilan's Monthly Premium membership refund, cancellation and payment policy.",
 };
+
+const refundPoints = [
+  "Premium benefits begin after successful payment verification and activation.",
+  "Once membership has been activated and used, payments are generally non-refundable, except for duplicate charges, verified service failures or where required by applicable law.",
+  "If you have paid but Premium has not been activated due to a technical issue, contact our support team.",
+  "Every Premium purchase is valid for 30 days and does not automatically renew.",
+];
+
+const paymentPoints = [
+  "Duplicate successful payments will be reviewed for a refund of the extra payment.",
+  "If a payment fails but money is deducted, the amount may be automatically reversed by your bank or payment provider.",
+  "If the amount is not reversed, contact us with your payment details so we can investigate.",
+];
 
 export default function RefundPolicyPage() {
   return (
@@ -28,11 +43,6 @@ export default function RefundPolicyPage() {
         </Link>
 
         <section className={styles.hero}>
-          <div className={styles.heroIcon}>
-            <FiShield />
-          </div>
-
-          <span className={styles.eyebrow}>EVERMILAN POLICIES</span>
 
           <h1>Refund & Cancellation Policy</h1>
 
@@ -41,10 +51,6 @@ export default function RefundPolicyPage() {
             how payments, cancellations and refund requests are handled
             when using EverMilan.
           </p>
-
-          <span className={styles.updated}>
-            Last updated: 4 November 2026
-          </span>
         </section>
 
         <section className={styles.introCard}>
@@ -62,104 +68,114 @@ export default function RefundPolicyPage() {
         </section>
 
         <div className={styles.content}>
+          {/* 01 - Premium membership */}
           <section className={styles.policySection}>
             <span className={styles.sectionNumber}>01</span>
-            <div>
-              <h2>Digital Services & Paid Plans</h2>
+
+            <div className={styles.sectionBody}>
+              <h2>Digital Services & Premium Membership</h2>
+
               <p>
-                EverMilan offers digital membership services that allow
-                registered members to access additional matrimonial
-                profile contact details.
+                EverMilan offers a Monthly Premium digital membership
+                that allows registered members to access additional
+                matrimonial profile contact details.
               </p>
 
-              <div className={styles.planGrid}>
-                <article className={styles.planCard}>
-                  <div className={styles.planIcon}>
-                    <FiCreditCard />
-                  </div>
-                  <h3>Contact Pack</h3>
-                  <strong>₹50</strong>
-                  <span>20 additional contact unlock credits</span>
-                </article>
+              <div className={styles.membershipCard}>
+                <div className={styles.membershipPrice}>
+                  <span className={styles.priceLabel}>MONTHLY PREMIUM</span>
 
-                <article className={styles.planCard}>
-                  <div className={styles.planIcon}>
-                    <FiShield />
+                  <div className={styles.price}>
+                    <span>₹</span>250
                   </div>
-                  <h3>Monthly Premium</h3>
-                  <strong>₹100</strong>
-                  <span>Unlimited contact unlocks for 30 days</span>
-                </article>
+
+                  <span className={styles.priceDuration}>
+                    / 30 days
+                  </span>
+
+                  <div className={styles.oneTimeBadge}>
+                    <FiCheck />
+                    One-time payment
+                  </div>
+                </div>
+
+                <div className={styles.membershipDetails}>
+                  <span className={styles.premiumLabel}>
+                    <FiShield />
+                    EVERMILAN PREMIUM
+                  </span>
+
+                  <h3>Connect without limits</h3>
+
+                  <p>
+                    Enjoy unlimited contact unlocks and explore
+                    matrimonial profiles with Premium access.
+                  </p>
+
+                  <ul className={styles.featureList}>
+                    <li>
+                      <FiCheck />
+                      Unlimited contact unlocks
+                    </li>
+                    <li>
+                      <FiCheck />
+                      Access to contact details
+                    </li>
+                    <li>
+                      <FiCheck />
+                      30 days of Premium benefits
+                    </li>
+                    <li>
+                      <FiCheck />
+                      Secure online payment
+                    </li>
+                  </ul>
+
+                  <div className={styles.membershipNote}>
+                    <FiLock />
+                    <span>
+                      Benefits are activated after successful payment
+                      verification.
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <p>
-                These are digital services. Benefits are made available
-                to your account after successful payment verification.
+              <p className={styles.afterPlanText}>
+                This is a digital service. Premium benefits are made
+                available to your account after successful payment
+                verification.
               </p>
             </div>
           </section>
 
+          {/* 02 - Premium refunds */}
           <section className={styles.policySection}>
             <span className={styles.sectionNumber}>02</span>
-            <div>
-              <h2>Contact Pack Refunds</h2>
+
+            <div className={styles.sectionBody}>
+              <h2>Monthly Premium Refunds</h2>
+
               <p>
-                Contact Pack purchases provide 20 additional contact
-                unlock credits.
+                Monthly Premium provides unlimited contact unlocks
+                for 30 days from the date of activation.
               </p>
 
               <ul>
-                <li>
-                  Credits already used to unlock profile contact details
-                  are not eligible for a refund, except where required
-                  by applicable law.
-                </li>
-                <li>
-                  If a technical issue prevents purchased credits from
-                  being added to your account, please contact our support
-                  team for assistance.
-                </li>
+                {refundPoints.map((point, index) => (
+                  <li key={index}>{point}</li>
+                ))}
               </ul>
             </div>
           </section>
 
+          {/* 03 - Failed payments */}
           <section className={styles.policySection}>
             <span className={styles.sectionNumber}>03</span>
-            <div>
-              <h2>Monthly Premium Refunds</h2>
-              <p>
-                Monthly Premium provides unlimited contact unlocks for
-                30 days from activation.
-              </p>
 
-              <ul>
-                <li>
-                  Premium benefits begin after successful payment
-                  verification and activation.
-                </li>
-                <li>
-                  Once the membership has been activated and used,
-                  payments are generally non-refundable, except in
-                  cases of duplicate charges, verified service failures
-                  or where required by applicable law.
-                </li>
-                <li>
-                  If you have paid but Premium has not been activated
-                  due to a technical issue, contact us for assistance.
-                </li>
-                <li>
-                  Monthly Premium is a one-time 30-day purchase and
-                  does not automatically renew unless we explicitly
-                  introduce and disclose an automatic renewal feature.
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          <section className={styles.policySection}>
-            <span className={styles.sectionNumber}>04</span>
-            <div>
+            <div className={styles.sectionBody}>
               <h2>Duplicate & Failed Payments</h2>
+
               <p>
                 If your account is charged more than once for the same
                 purchase, or money is deducted but the order is not
@@ -167,43 +183,53 @@ export default function RefundPolicyPage() {
               </p>
 
               <ul>
-                <li>
-                  Duplicate successful payments will be reviewed for
-                  a refund of the extra payment.
-                </li>
-                <li>
-                  If a payment fails but money is deducted, the amount
-                  may be automatically reversed by the bank or payment
-                  provider.
-                </li>
-                <li>
-                  If the amount is not reversed, contact us with your
-                  payment details so we can investigate.
-                </li>
+                {paymentPoints.map((point, index) => (
+                  <li key={index}>{point}</li>
+                ))}
               </ul>
             </div>
           </section>
 
+          {/* 04 - Refund request */}
           <section className={styles.policySection}>
-            <span className={styles.sectionNumber}>05</span>
-            <div>
+            <span className={styles.sectionNumber}>04</span>
+
+            <div className={styles.sectionBody}>
               <h2>How to Request a Refund</h2>
 
-              <div className={styles.requestCard}>
-                <h3>To request a refund or report a payment issue, contact
-                our support team through our Contact Us page.</h3>
+              <p>
+                To request a refund or report a payment issue, contact
+                our support team through our Contact Us page.
+              </p>
 
-                <Link href="/contact" className={styles.contactButton}>
-                  Contact Support
-                </Link>
+              <div className={styles.requestCard}>
+                <div className={styles.requestIcon}>
+                  <FiCreditCard />
+                </div>
+
+                <div className={styles.requestContent}>
+                  <h3>Need help with a payment?</h3>
+                  <p>
+                    Share your registered email address and payment
+                    transaction details so our team can review your
+                    request.
+                  </p>
+
+                  <Link href="/contact" className={styles.contactButton}>
+                    Contact Support
+                  </Link>
+                </div>
               </div>
             </div>
           </section>
 
+          {/* 05 - Processing */}
           <section className={styles.policySection}>
-            <span className={styles.sectionNumber}>06</span>
-            <div>
+            <span className={styles.sectionNumber}>05</span>
+
+            <div className={styles.sectionBody}>
               <h2>Refund Review & Processing Time</h2>
+
               <p>
                 We will review refund requests and may ask for additional
                 information to verify the transaction.
@@ -211,11 +237,12 @@ export default function RefundPolicyPage() {
 
               <div className={styles.infoRow}>
                 <FiClock />
+
                 <p>
                   Once a refund is approved, it will be initiated through
-                  the original payment method wherever possible.
-                  The time taken for the amount to appear in your account
-                  depends on your bank and payment provider.
+                  the original payment method wherever possible. The time
+                  taken for the amount to appear in your account depends
+                  on your bank and payment provider.
                 </p>
               </div>
 
@@ -226,30 +253,36 @@ export default function RefundPolicyPage() {
             </div>
           </section>
 
+          {/* 06 - Cancellation */}
           <section className={styles.policySection}>
-            <span className={styles.sectionNumber}>07</span>
-            <div>
+            <span className={styles.sectionNumber}>06</span>
+
+            <div className={styles.sectionBody}>
               <h2>Cancellation Policy</h2>
+
               <p>
-                Contact Pack purchases and Monthly Premium memberships
-                are one-time digital purchases. There is no automatic
-                renewal under the current plans.
+                Monthly Premium is a one-time digital purchase valid
+                for 30 days. There is no automatic renewal under the
+                current plan.
               </p>
 
               <p>
                 You may stop using the service at any time. However,
-                cancelling or choosing not to use a purchased service
-                does not automatically qualify a payment for a refund.
-                Refund eligibility is governed by the terms above and
-                applicable law.
+                choosing not to use an already purchased service does
+                not automatically qualify a payment for a refund.
+                Refund eligibility is governed by the terms above
+                and applicable law.
               </p>
             </div>
           </section>
 
+          {/* 07 - Updates */}
           <section className={styles.policySection}>
-            <span className={styles.sectionNumber}>08</span>
-            <div>
+            <span className={styles.sectionNumber}>07</span>
+
+            <div className={styles.sectionBody}>
               <h2>Policy Updates</h2>
+
               <p>
                 EverMilan may update this Refund & Cancellation Policy
                 when our services, payment processes or legal
